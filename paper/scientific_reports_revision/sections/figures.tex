@@ -50,16 +50,17 @@ term's genes excluding that top-20; and a size-matched random gene set stratifie
 and detection frequency, drawn per feature. The dotted line marks a ratio of one.}{fig:causal}{}
 
 \reviewfig{fig_ceiling.pdf}{\textbf{What these data can support.} (a)~Fraction of transcription
-factors whose predicted target set is enriched for its curated targets, at matched prediction-set
-size and under one hypergeometric framework, for every method. (b)~How many perturbed
+factors whose predicted target set is enriched for its curated targets, with prediction sets capped at 100 genes
+and under one hypergeometric framework, for every method. (b)~How many perturbed
 transcription factors have enough curated targets among the measured genes to be evaluable at
 all.}{fig:ceiling}{}
 
 \reviewfig{fig_power_replication.pdf}{\textbf{Unit of replication, sample size, and replication
 across cell lines.} (a)~Responding features per target under a cell-level test against a
-position-pooled test on the same cells; the dashed line is equality. (b)~Detection of the
-knocked-down gene itself, and the number of responding features, as a function of perturbed cells
-per target, restricted to the 14 factors with at least 100 cells so that sample size is not
-confounded with which factors are available. (c)~Fraction of evaluable transcription factors with
+position-pooled test on the same cells; the dashed line is equality. (b)~Recovery of the perturbed
+gene by the feature readout, as a percentage of random subsamples, and the number of responding
+features, as a function of perturbed cells per target, restricted to the 14 factors with at least
+100 cells so that sample size is not confounded with which factors are available; recovery is
+counted over the subsamples of the 11 of these whose perturbed gene is scorable (Methods). (c)~Fraction of evaluable transcription factors with
 target enrichment in each cell line, with perturbed and control cells drawn from the same
 line.}{fig:power}{}

@@ -18,9 +18,11 @@ from pathlib import Path
 
 import numpy as np
 
-BASE = Path("/Volumes/Crucial X6/MacBook/biomechinterp")
+# the project root follows this file, so a copy of the repository works wherever it lives;
+# the shared reference data sit beside the project on the work drive
+PROJ = Path(__file__).resolve().parent.parent
+BASE = Path(os.environ.get("BIOMECHINTERP_BASE", "/Volumes/Crucial X6/MacBook/biomechinterp"))
 PAPER_DIR = BASE / "biodyn-nmi-paper"
-PROJ = BASE / "biodyn-work/subproject_42_sparse_autoencoder_biological_map"
 PHASE1 = PROJ / "experiments/phase1_k562"
 SAE_BASE = PHASE1 / "sae_models"
 TOKEN_DICTS = PAPER_DIR / "src/02_cssi_method/crispri_validation/data"

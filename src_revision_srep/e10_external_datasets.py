@@ -31,7 +31,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 from e3_cell_level_analysis import (cell_level_test, icc_per_feature,  # noqa: E402
-                                    position_pooled_stat, predicted_targets)
+                                    pooled_scale_effect, position_pooled_stat,
+                                    predicted_targets)
 
 PERTURB_ROOT = Path("/Users/ihorkendiukhov/biodyn-work/single_cell_mechinterp/data/perturb")
 DATASETS = {
@@ -177,10 +178,18 @@ def main():
     ap.add_argument("--cells-per-target", type=int, default=100)
     ap.add_argument("--control-cells", type=int, default=400)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--effect", choices=("cohens_d", "position_scale"), default="cohens_d",
+                    help="scale of the half-SD effect threshold: Cohen's d over per-cell means "
+                         "(as published for these datasets) or the position-level control scale "
+                         "of the primary analysis")
+    ap.add_argument("--batch-size", type=int, default=8,
+                    help="cells per forward pass; lower it under memory pressure")
+    ap.add_argument("--out-name", default=None,
+                    help="output folder under E10_external (default: the dataset name)")
     args = ap.parse_args()
 
     cfg = DATASETS[args.dataset]
-    out = common.OUT_ROOT / "E10_external" / args.dataset
+    out = common.OUT_ROOT / "E10_external" / (args.out_name or args.dataset)
     out.mkdir(parents=True, exist_ok=True)
     common.seed_everything(args.seed)
     t_start = time.time()
@@ -217,11 +226,12 @@ def main():
     model, device = common.load_geneformer()
 
     ctrl_res = common.encode_cells(model, device, sae, act_mean_t, tokenizer, Xc,
-                                   args.layer, tag="control ")[0]
+                                   args.layer, tag="control ", batch_size=args.batch_size)[0]
     print(f"  control: {ctrl_res['mean'].shape[0]} cells "
           f"({time.time() - t_start:.0f}s)", flush=True)
 
     rows, sae_preds, de_preds = [], {}, {}
+    alt_preds = {}      # the other effect scale, from the same encoding, for comparison
     for ti, entry in enumerate(panel):
         gene = entry["gene"]
         idx = np.where(labels == gene)[0]
@@ -232,14 +242,22 @@ def main():
         Xp = normalise_rows(adata[idx].X.toarray())
 
         res = common.encode_cells(model, device, sae, act_mean_t, tokenizer, Xp,
-                                  args.layer, progress_every=0)[0]
+                                  args.layer, progress_every=0, batch_size=args.batch_size)[0]
         if res["mean"].shape[0] < 5:
             continue
         _, q_cell, d_cell = cell_level_test(res["mean"], ctrl_res["mean"])
+        effects = {"cohens_d": d_cell,
+                   "position_scale": pooled_scale_effect(res["mean"], ctrl_res)}
+        effect = effects[args.effect]
         responding = np.where((q_cell < FDR_THRESHOLD) &
-                              (np.abs(d_cell) > EFFECT_THRESHOLD))[0]
-        genes_cell, _ = predicted_targets(responding, catalog, d_cell)
+                              (np.abs(effect) > EFFECT_THRESHOLD))[0]
+        genes_cell, _ = predicted_targets(responding, catalog, effect)
         sae_preds[gene] = genes_cell[:TOP_N]
+        alt_name = "position_scale" if args.effect == "cohens_d" else "cohens_d"
+        alt_resp = np.where((q_cell < FDR_THRESHOLD) &
+                            (np.abs(effects[alt_name]) > EFFECT_THRESHOLD))[0]
+        alt_genes, _ = predicted_targets(alt_resp, catalog, effects[alt_name])
+        alt_preds[gene] = alt_genes[:TOP_N]
 
         de_genes, n_de, self_d = de_ceiling(Xp, Xc, symbols, gene)
         de_preds[gene] = de_genes
@@ -256,7 +274,12 @@ def main():
                "median_icc_active_features": float(np.median(icc[active])) if active.any() else None,
                "n_de_genes": n_de, "self_knockdown_cohens_d": self_d,
                "self_gene_in_prediction": bool(gene in set(genes_cell)),
-               "predicted_genes_cell_level": genes_cell[:200]}
+               "predicted_genes_cell_level": genes_cell[:200],
+               "effect_scale": args.effect,
+               "alt": {"effect_scale": alt_name,
+                       "n_responding_cell_level": int(len(alt_resp)),
+                       "self_gene_in_prediction": bool(gene in set(alt_genes)),
+                       "predicted_genes_cell_level": alt_genes[:200]}}
         for ref_name, ref in references.items():
             row[f"n_known_{ref_name}"] = entry.get(f"n_known_{ref_name}", 0)
         rows.append(row)
@@ -274,6 +297,11 @@ def main():
                                             ref, measured, "measured", args.min_targets),
         }
 
+    scores_alt = {f"{ref_name}|measured": score_method(
+                      alt_preds, [{"tf": r["gene"]} for r in rows], ref, measured, "measured",
+                      args.min_targets)
+                  for ref_name, ref in references.items()}
+
     print("\n=== fraction of TFs with FDR<0.05 target enrichment ===")
     for key, per_method in scores.items():
         for m, s in per_method.items():
@@ -283,7 +311,8 @@ def main():
     common.write_json(out / "results.json",
                       {"dataset": args.dataset, "description": cfg["description"],
                        "evaluability": diagnostics, "config": vars(args),
-                       "per_target": rows, "scores": scores}, seed=args.seed)
+                       "per_target": rows, "scores": scores,
+                       "scores_alt_effect_scale": scores_alt}, seed=args.seed)
     print(f"total {time.time() - t_start:.0f}s")
 
 

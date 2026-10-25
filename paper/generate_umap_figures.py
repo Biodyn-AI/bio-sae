@@ -24,7 +24,7 @@ sys.stdout = os.fdopen(sys.stdout.fileno(), 'w', 1)
 
 BASE = Path(__file__).resolve().parent.parent
 K562 = BASE / "experiments" / "phase1_k562"
-FIGDIR = BASE / "paper" / "figures"
+FIGDIR = Path(os.environ.get("SAE_FIGDIR", BASE / "paper" / "figures"))
 FIGDIR.mkdir(exist_ok=True)
 
 LAYERS = [0, 5, 11, 17]
@@ -357,10 +357,10 @@ def fig10_l11_detail():
     svd = meta['is_svd_aligned']
     novel = ~svd & ~dead
     ax.scatter(emb[novel, 0], emb[novel, 1], c='#2166ac', s=4, alpha=0.25,
-               label=f'Novel ({novel.sum()})', rasterized=True, edgecolors='none')
+               label=f'Non-aligned ({novel.sum()})', rasterized=True, edgecolors='none')
     if svd.sum() > 0:
         ax.scatter(emb[svd, 0], emb[svd, 1], c='#e66101', s=25, alpha=0.9,
-                   label=f'SVD-aligned ({svd.sum()})', rasterized=True,
+                   label=f'Aligned ({svd.sum()})', rasterized=True,
                    edgecolors='black', linewidths=0.3, zorder=5)
     if dead.sum() > 0:
         ax.scatter(emb[dead, 0], emb[dead, 1], c='black', s=6, marker='x',

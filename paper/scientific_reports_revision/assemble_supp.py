@@ -60,7 +60,8 @@ FIGURES = [
      r"UMAP or t-SNE projection of the decoder directions.", "fig:umap_overview"),
     ("gb_figS5_l11_detail.pdf",
      r"\textbf{Layer-11 co-activation graph in detail.} Annotated features distribute "
-     r"across all communities while sparsely annotated features concentrate centrally.",
+     r"across all communities while sparsely annotated features concentrate centrally. "
+     r"Panel (c) counts the ten dead features among those without an annotation.",
      "fig:l11_detail"),
     ("gb_figS6_annotation_projections.pdf",
      r"\textbf{Annotation-based projections.} TF-IDF weighted ontology vectors projected "
@@ -107,6 +108,65 @@ FIXUPS = [
     ("original preprint", "gene-set clustering analysis"),
     ("are beyond this revision's compute budget", "are not reported here"),
     ("this revision's compute budget", "the reported scope"),
+    # carried captions: state the cohort the atlas was built from, and read as a description
+    ("100K gene positions subsampled from the K562 activation cache",
+     "100K gene positions subsampled from the control-cohort activation cache"),
+    ("Because the permutation null's 99th percentile PMI is below 3.0 for every long-range pair "
+     "tested in Table~\\ref{tab:highways_null}, the permutation null was computed for the three "
+     "long-range pairs.",
+     "The permutation null was computed for the three long-range pairs only "
+     "(Table~\\ref{tab:highways_null}); because its 99th percentile lies below 3.0 in each, the "
+     "fixed $\\tau{=}3.0$ is used here without a per-pair null."),
+    ("of the 4{,}056{,}351 K562 token positions", "of the 4{,}056{,}351 control-cohort token positions"),
+    ("trained on the same 1M-position K562 subsample used in the main atlas",
+     "trained on the same 1M-position control-cohort subsample used for the main atlas"),
+    ("We report the structural metrics here; full downstream annotation rate and TF specificity per "
+     "grid cell are not reported here (see the Methods of the main text).",
+     "Downstream annotation rate and TF specificity were not computed per grid cell."),
+    ("Bold row: main-atlas baseline used in Table~1 of the main text and throughout the paper.",
+     "Bold row: the grid cell matching the atlas hyperparameters, independently retrained under "
+     "the grid protocol; the atlas dictionary itself is reported in Table~1 of the main text."),
+    ("(columns ``aligned\\%'')", "(columns ``Aligned~\\%'')"),
+    ("percentage of ontology enrichments found exclusively in the non-aligned (``novel'') set "
+     "(columns ``\\%enrich novel'')",
+     "percentage of ontology enrichments found exclusively in the non-aligned set (columns "
+     "``\\% enrich.\\ from non-aligned'')"),
+    ("The value $\\tau{=}0.5$ reproduces the per-layer SVD-aligned counts in Table~1 of the main "
+     "text (the pipeline actually used $\\tau{=}0.5$; the pipeline threshold is $\\tau{=}0.5$). "
+     "Across the full range, $>98\\%$ of ontology enrichments live exclusively in the non-aligned "
+     "set, at every threshold tested.",
+     "At $\\tau{=}0.5$, the threshold used throughout, the counts equal the aligned counts in "
+     "Table~1 of the main text. At every threshold at least 97.9\\% of ontology enrichments are "
+     "found only in the non-aligned set (at least 99.0\\% for $\\tau \\geq 0.5$); single-axis "
+     "alignment is low throughout, and the "
+     "capacity-matched comparison in Table~\\ref{tab:svd_capacity} is the interpretive reference."),
+    ("The co-activate/isolated column is weak evidence (modules cover 96--99.5\\% of all features "
+     "so co-membership is nearly unavoidable) and is not diagnostic, because modules cover "
+     "96--99.5\\% of all features; the tests in Table~S24 are the informative ones.",
+     "The co-activate/isolated column is not diagnostic, because modules cover 96--99.5\\% of all "
+     "features and co-membership is nearly unavoidable; the tests in "
+     "Table~\\ref{tab:unannotated_new} are the informative ones."),
+    ("with $|$effect$| > 0.5$; Pert\\%~ann",
+     "with $|$effect$| > 0.5$, a screen without correction for multiple testing and distinct from "
+     "the responding-feature criterion of the perturbation analysis; Pert\\%~ann"),
+    (" The perturbation test does separate them: at layer 11 unannotated features are $\\sim$15$\\times$ "
+     "more likely than annotated features to appear in a top-20 responding list, providing "
+     "non-tautological evidence that a subset of unannotated features carry real "
+     "perturbation-response signal.",
+     " The perturbation screen does separate them: at layer 11 unannotated features are "
+     "$\\sim$15$\\times$ more likely than annotated features to pass it, which marks them as "
+     "candidates for perturbation-response signal rather than establishing it. \\#unann counts "
+     "every feature without an ontology enrichment, dead features included."),
+    # ragged columns so the cascade descriptions are not stretched or hyphenated
+    ("\\begin{tabular}{lp{2.6cm}p{2.6cm}p{3.2cm}r}",
+     "\\begin{tabular}{l>{\\raggedright\\arraybackslash}p{2.6cm}"
+     ">{\\raggedright\\arraybackslash}p{2.6cm}>{\\raggedright\\arraybackslash}p{3.4cm}r}"),
+    # two-line header so the table fits the text block
+    ("Layer & $N_\\text{feat}$ & Subsampled positions & $|E|$ (after thresh.) & Coact matrix (MB) "
+     "& Peak RSS (MB) & Encode (s) & PMI (s) \\\\",
+     "Layer & $N_\\text{feat}$ & \\shortstack{Subsampled\\\\positions} & "
+     "\\shortstack{$|E|$ (after\\\\thresh.)} & \\shortstack{Coact\\\\matrix (MB)} & "
+     "\\shortstack{Peak\\\\RSS (MB)} & \\shortstack{Encode\\\\(s)} & \\shortstack{PMI\\\\(s)} \\\\"),
 ]
 
 PREAMBLE = r"""\documentclass[11pt]{article}
@@ -115,6 +175,7 @@ PREAMBLE = r"""\documentclass[11pt]{article}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage[margin=1in]{geometry}
 \usepackage{caption}
 \usepackage[hidelinks]{hyperref}
@@ -174,7 +235,8 @@ def main():
     for fname, caption, label in FIGURES:
         fig_blocks.append("\n".join([
             r"\begin{figure}[htbp]\centering",
-            r"\IfFileExists{figures/%s}{\includegraphics[width=\textwidth]{figures/%s}}"
+            r"\IfFileExists{figures/%s}{\includegraphics[width=\textwidth,height=0.8\textheight,"
+            r"keepaspectratio]{figures/%s}}"
             % (fname, fname),
             r"{\fbox{\parbox[c][3cm][c]{0.9\textwidth}{\centering FIGURE PENDING: "
             r"\texttt{\detokenize{%s}}}}}" % fname,

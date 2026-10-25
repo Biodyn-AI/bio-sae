@@ -15,6 +15,7 @@
 \usepackage{float}
 \usepackage{xcolor}
 \usepackage{multirow}
+\usepackage{array}
 \usepackage{lineno}
 \linenumbers
 \tolerance=1000
@@ -25,7 +26,8 @@
 \title{\textbf{Sparse autoencoders reveal organized biological knowledge but minimal
 regulatory logic in single-cell foundation models}}
 \author{Ihor Kendiukhov\textsuperscript{1,*}\\[6pt]
-\textsuperscript{1}Institute of Medical Genetics and Applied Genomics, University of T\"ubingen, T\"ubingen, Germany\\
+\textsuperscript{1}Institute of Medical Genetics and Applied Genomics,\\
+University of T\"ubingen, T\"ubingen, Germany\\
 \textsuperscript{*}Correspondence: \texttt{ihor.kendiukhov@student.uni-tuebingen.de}}
 \date{}
 
@@ -41,12 +43,13 @@ co-activation modules. Under a capacity-matched comparison they are not hidden f
 needs rank 250--403 to match their reconstruction quality---but give a sparse parameterization
 supporting per-feature intervention. Ablating one feature disrupts the genes it fires on by 35--67$\times$, but not the wider
 process it is annotated with. Against CRISPRi perturbation in four cell lines,
-only 1 of 66 transcription factors shows target-specific responses. Benchmarking against differential expression on the same cells, established network inference and
+only 1 of 66 transcription factors shows target-specific responses. Benchmarking against differential expression on the same perturbed cells, established network inference and
 random controls explains why: that assay measures 6,546 genes and the median perturbed factor has
 one curated target among them, so target-specific recovery is undefined for most of the panel. On perturbation data covering the transcriptome the
-features do enrich for curated regulons, for 3 of 13 factors against 1 of 9 perturbations of
+features do enrich for curated regulons under a permissive response threshold, for 3 of 13
+factors against 1 of 10 perturbations of
 non-regulatory genes---the direction specificity predicts, on a panel too small to establish it
-($p = 0.62$). Whether these representations carry a small amount of factor-specific
+($p = 0.60$). Whether these representations carry a small amount of factor-specific
 regulatory information is therefore not settled by currently available assays, and how much of a
 regulon a screen can measure is essential to interpreting any claim about what a model encodes.
 \end{abstract}
@@ -94,8 +97,8 @@ standard linear decomposition of the same activations? The second is causal: do 
 encode which genes a transcription factor actually regulates? Answering the second question
 quantitatively requires a reference point, because a low recovery rate is uninformative unless one
 knows how much of the regulatory relationship is recoverable from the same measurements by any
-method. We therefore benchmark the SAE against a perturbation-aware empirical ceiling---
-differential expression of the CRISPRi knockdown itself---and against established
+method. We therefore benchmark the SAE against a perturbation-aware empirical ceiling---differential
+ expression of the CRISPRi knockdown itself---and against established
 regulatory-inference baselines evaluated in an identical framework, and we replicate the
 measurement in four cell lines.
 
@@ -132,7 +135,7 @@ close to the theoretical floor for this many unit vectors in 1,152 dimensions (M
 
 \begin{table}[t]
 \centering
-\caption{\textbf{Geneformer SAE training and annotation statistics.} Each SAE uses a 4$\times$ overcomplete dictionary (4,608 features) with TopK $k{=}32$ sparsity. VarExpl = variance explained. Dead = $4{,}608 - \text{Alive}$. Aligned = features with $|\cos| > 0.5$ against any of the leading 50 principal axes; see \suptab{svd_capacity} for the capacity-matched comparison. MeanCos = mean absolute pairwise cosine between decoder vectors. Ann\% = fraction of alive features with $\geq$1 significant enrichment (FDR $< 0.05$). Enrichments = unique (feature, term) pairs. Per-database breakdown in \suptab{perontology}.}
+\caption{\textbf{Geneformer SAE training and annotation statistics.} Each SAE uses a 4$\times$ overcomplete dictionary (4,608 features) with TopK $k{=}32$ sparsity. VarExpl = variance explained. Dead = $4{,}608 - \text{Alive}$. Aligned = features with $|\cos| > 0.5$ against any of the leading 50 singular axes of the atlas activations. The capacity-matched comparison (\suptab{svd_capacity}) recomputes the principal axes as the exact eigenbasis of a separate 500,000-position sample, so its single-axis percentages differ slightly. MeanCos = mean absolute pairwise cosine between decoder vectors. Ann\% = fraction of alive features with $\geq$1 significant enrichment (FDR $< 0.05$). Enrichments = unique (feature, term) pairs. Per-database breakdown in \suptab{perontology}.}
 \label{tab:full18}
 \smallskip
 \begin{tabular}{rccrcrccc}
@@ -243,7 +246,7 @@ textbook biological programs (Table~\ref{tab:examples}).
 \label{tab:examples}
 \smallskip
 \small
-\begin{tabular}{cp{3.8cm}p{3.5cm}l}
+\begin{tabular}{c>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{3.5cm}l}
 \toprule
 Feature & Top Genes & Biological Identity & Databases \\
 \midrule
@@ -256,10 +259,10 @@ F2829 & TGFB1, PKN1, GADD45A, ZBTB7A & MAPK/TGF$\beta$ signaling & GO, KEGG, Rea
 F1573 & MKI67, CENPF, TOP2A, CDK1, AURKB & Mitosis / chr.\ segregation & GO, KEGG, React., STRING \\
 \midrule
 \multicolumn{4}{l}{\textit{Layer 11 --- Integrative Programs}} \\
-F2035 & \textit{(cell diff.\ genes)} & Cell diff.\ (neg.\ reg.) & GO, Reactome \\
-F3692 & \textit{(ERAD pathway genes)} & ER-associated degradation & GO, KEGG, Reactome \\
-F3933 & \textit{(signaling genes)} & Intracell.\ signaling (neg.\ reg.) & GO, Reactome \\
-F2936 & \textit{(mitochondrial genes)} & Mitochondrion organization & GO, KEGG, Reactome \\
+F2035 & MTDH, HSBP1, NAE1, PPP2CA & Cell diff.\ (neg.\ reg.) & GO, KEGG, Reactome \\
+F3692 & CCNB1, GOT1, AURKA, HMMR & G2/M transition; ER-assoc.\ degradation & GO, KEGG, React., STRING \\
+F3933 & B3GALT6, HRAS, FAM89B, GLRX5 & Intracell.\ signaling (neg.\ reg.) & GO, KEGG, Reactome \\
+F2936 & SLC39A10, SMARCC1, STUB1, REST & Mitochondrion organization & GO, KEGG, Reactome \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -341,16 +344,18 @@ $\tau$.
 
 Under a TopK constraint two features can co-activate simply because of marginal activation rates,
 so any fixed threshold on raw PMI risks inflating the highway count. We therefore computed a
-permutation null for three long-range pairs (L0$\to$L5, L5$\to$L11, L11$\to$L17) by independently
+permutation null, on a 100,000-position subsample, for three long-range pairs (L0$\to$L5, L5$\to$L11, L11$\to$L17) by independently
 column-shuffling the target-layer activation matrix 20 times, recomputing the statistic, and taking
 the maximum across rounds of the 99th percentile of finite PMI as a per-pair null threshold. The
 reported count uses $\tau = \max(3.0, \tau_{\text{null}}^{p99})$; the null threshold came out at
-2.46 or below for every pair, so the effective threshold is 3.0 and the highway fractions are not
+2.85 or below for every pair, so the effective threshold is 3.0 and the highway fractions are not
 an artifact of the sparsity constraint.
 
-For the long-range pairs (\suptab{highways}, \suptab{highways_null}), L0$\to$L5 is at 98.96\%,
-L5$\to$L11 at 96.66\%, and L11$\to$L17 at 99.02\%, with mean maximum PMI between 6.61 and 6.79 and individual connections exceeding PMI~10.
-Across all 17 consecutive pairs L$_{i}$$\to$L$_{i+1}$ the curve is near-flat in the 94.7--99.1\%
+On the full 500,000 positions the long-range pairs reach 98.4\% (L0$\to$L5), 97.4\% (L5$\to$L11)
+and 99.8\% (L11$\to$L17), with mean maximum PMI between 6.61 and 6.79 and individual connections
+exceeding PMI~10 (\suptab{highways}); on the 100,000-position subsample with the permutation null
+they give 98.96\%, 96.66\% and 99.02\% (\suptab{highways_null}). Across all 17 consecutive pairs
+L$_{i}$$\to$L$_{i+1}$, on the same subsample, the curve is near-flat in the 94.7--99.1\%
 range (\suptab{highways_consecutive}) with no sharp drop at any transition (Fig.~\ref{fig:highways}); the slight taper at
 L16$\to$L17 (94.70\%) is consistent with the terminal-layer specialization described above.
 Information flow is therefore continuous across the Geneformer stack rather than bottlenecked at
@@ -517,8 +522,8 @@ the dictionary is near-optimally spread rather than exploiting an unusually larg
 
 Annotation and co-activation establish that features correspond to biology, but not that the model
 uses them. To test necessity we ablated single features at layer~11: the hidden state was encoded
-through the SAE, one feature's activation set to zero, the state decoded and substituted, and the
-forward pass continued to the output logits. Disruption is the mean absolute change in output
+through the SAE, the contribution of one feature---its activation times its decoder direction---was
+subtracted from the residual stream, and the forward pass continued to the output logits. Disruption is the mean absolute change in output
 logits at a set of gene positions, and specificity is that quantity on a gene set divided by the
 same quantity on all other positions (Fig.~\ref{fig:causal}, \suptab{causal_arms}).
 
@@ -529,30 +534,33 @@ tautological. We therefore partitioned the gene positions of each tested feature
 sets: genes that are both in the feature's top-20 activating genes and in its annotated term; genes
 of the annotated term that are \emph{not} among its top-20 (an evaluation set independent of the
 annotation evidence); and all remaining positions. Each feature additionally received its own null:
-a random gene set matched to its held-out set in size and in mean-activation decile. Features were
+a random gene set matched to its held-out set in size, drawn from outside both the term and the
+top-20, and stratified on expression rank and detection frequency. Features were
 drawn from three arms---the most richly annotated features, a uniformly random sample of annotated
 features, and a uniformly random sample of all alive features---so that the result cannot depend on
-how features were selected. All 119 tested features come from K562 cells.
+how features were selected. All 119 features were tested on the same 60 K562 cells.
 
 Ablation has a large and reproducible effect on the genes a feature activates on. Median
 specificity on the top-20 genes against all other positions is 35.5$\times$ in the richly annotated
-arm, 64.3$\times$ and 62.1$\times$ in the two random arms, with over 92\% of features exceeding
+arm, 64.2$\times$ and 62.1$\times$ in the two random arms, with over 92\% of features exceeding
 2$\times$ in every arm. Restricted to the genes that are both in the top-20 and in the annotated
 term, the medians are 37.3$\times$, 56.9$\times$ and 66.9$\times$.
 
 On the independent evaluation set the effect disappears. Median specificity on annotated-term genes
 outside the feature's top-20 is \textbf{1.04}, \textbf{0.94} and \textbf{0.97} in the three arms.
-The matched random gene sets give 0.89, 0.91 and 0.89, so the held-out sets are statistically
-indistinguishable from gene sets chosen at random with the same size and activation level: a
-per-feature Wilcoxon signed-rank test of held-out against matched random gives $p = 0.76$ and
-$p = 0.34$ in the two unbiased arms, and $p = 0.006$ with a median difference of 0.13 in the richly
-annotated arm. Fourteen of the 119 features admit no independent evaluation at all, because every
-gene of their annotated term already lies within their own top-20.
+The matched random gene sets give 0.89, 0.91 and 0.89. In the two arms that select features
+without regard to annotation, the held-out sets are statistically indistinguishable from random
+gene sets of the same size, expression rank and detection frequency: a per-feature Wilcoxon
+signed-rank test of held-out against matched random gives $p = 0.76$ and $p = 0.34$. In the richly
+annotated arm the difference is significant but small, a median of 0.13 ($p = 0.006$), so the
+features with the most annotation evidence reach slightly beyond their own support. Fourteen of the
+119 features, all from the random-feature arm, carry no ontology annotation and so have no
+annotated term on which to be evaluated.
 
 The conclusion is narrower than the ablation magnitudes alone suggest. Single-feature ablation
-produces a specific, reproducible, gene-level effect, and that effect is confined to the genes on
-which the feature fires. It does not extend to the remainder of the biological process the feature
-is annotated with. Feature-level interventions therefore reveal genuine computational structure
+produces a specific, reproducible, gene-level effect, and that effect is essentially confined to
+the genes on which the feature fires. It does not extend to the remainder of the biological process
+the feature is annotated with, beyond the small excess in the richly annotated arm. Feature-level interventions therefore reveal genuine computational structure
 that component-level ablation misses~\cite{kendiukhov2025systematic}, but the structure they reveal
 is the feature's own support rather than the pathway it is labelled with.
 
@@ -597,10 +605,12 @@ and 11 under six runs each---five differing only in initialisation and batch ord
 different training subsample---separates what is a property of the model from what is a property of
 the run (\suptab{seed_stability}).
 
-Everything the atlas reports in aggregate is reproducible. Variance explained is
-$0.8454 \pm 0.0003$ at layer~0 and $0.8200 \pm 0.0003$ at layer~11, the annotation rate is
-$0.935 \pm 0.009$ and $0.933 \pm 0.010$, module counts are $7.2 \pm 0.4$ and $8.3 \pm 1.0$, and
-dead-feature counts are $2 \pm 1$ and $32 \pm 4$.
+Aggregate properties vary little between runs. Variance explained is $0.8454 \pm 0.0003$ at
+layer~0 and $0.8200 \pm 0.0003$ at layer~11, the annotation rate under the stability protocol
+(Methods) is $0.935 \pm 0.009$ and $0.933 \pm 0.010$, module counts are $7.2 \pm 0.4$ and
+$8.3 \pm 1.0$, and dead-feature counts on 100,000 held-out positions are $2 \pm 1$ and $32 \pm 4$.
+These are spreads across retrained dictionaries; the annotation rate is measured under a lighter
+protocol than the atlas annotation, so its level is not that of Table~\ref{tab:full18}.
 
 Individual dictionary atoms are not. The mean best decoder cosine between runs is 0.282 at layer~0
 and 0.294 at layer~11, and fewer than 1\% of atoms have a counterpart above 0.9 in another run. The
@@ -621,16 +631,21 @@ these are structure the databases do not cover or noise. Clustering unannotated 
 top-20 gene-set similarity places only 2--3\% into standalone gene-set clusters, among them
 ribosomal protein programs and mitochondrial complex assembly (\suptab{novel}).
 
-Two tests separate them from annotated features (\suptab{unannotated_new}). Cell-type specificity
-does not: at layers $\{0, 5, 11, 17\}$, 89.4--95.0\% of unannotated features are enriched for at
+Two tests were applied to separate them from annotated features (\suptab{unannotated_new}).
+Cell-type specificity does not separate them: at layers $\{0, 5, 11, 17\}$, 89.4--95.0\% of unannotated features are enriched for at
 least one cell type against 94.5--95.8\% of annotated ones, and a matched random-feature null sits
 at 91.9--94.7\%, so essentially every feature at these layers is cell-type selective and the test
-has no discriminating power. Perturbation responsiveness does: at layer~11, 2.32\% of unannotated
-features appear in a perturbation response list against 0.15\% of annotated features, a fifteenfold
-difference, with unannotated features more responsive at layers 0 and 5 and indistinguishable at layer 17.
+has no discriminating power. Perturbation responsiveness does, under a screening criterion: a
+feature counts as responsive if it is among the 20 most shifted features, with an effect size above
+0.5, for at least one of 100 CRISPRi targets, without correction for multiple testing. At layer~11,
+2.32\% of unannotated features pass this screen against 0.15\% of annotated features, a fifteenfold
+difference, with unannotated features more responsive at layers 0 and 5 and indistinguishable at
+layer 17.
 
 A cautious reading is that some unannotated features carry perturbation-response signal the
-ontology databases do not describe. Being non-random is not the same as being biologically
+ontology databases do not describe. The screen is uncorrected, and the perturbation analysis below
+shows that most responses registered by an effect-size threshold alone do not survive correction
+across features, so this population is a candidate set rather than an established one. Being non-random is not the same as being biologically
 meaningful, however: a feature that is cell-type selective may equally be tracking donor or assay
 structure, which is why the batch analysis above is reported alongside.
 
@@ -657,12 +672,13 @@ not merely difficult; it is undefined, for any method.
 \label{sec:ceiling}
 
 We therefore evaluated the SAE alongside methods that span the range of what is possible on these
-data, each emitting a ranked list of 100 putative targets per factor and each scored by the same
+data, each emitting a ranked list of up to 100 putative targets per factor, a factor without any
+list counting as a failure, and each scored by the same
 hypergeometric enrichment with Benjamini--Hochberg correction across the panel and the measured
 genes as the universe (Fig.~\ref{fig:ceiling}a, \suptab{ceiling}).
 
 Differential expression of the knockdown itself is the perturbation-aware reference: it uses the
-same cells and the actual intervention, and therefore bounds what any observational method can
+same perturbed cells and the actual intervention, and therefore bounds what any observational method can
 achieve here. It recovers curated targets for 1/9 factors against TRRUST (11.1\%), 3/13 against
 DoRothEA A+B+C (23.1\%) and 8/18 against DoRothEA at all confidence levels (44.4\%). GENIE3 reaches
 11.1\%, 7.7\% and 0.0\% under the three references, GRNBoost2 11.1\%, 7.7\% and 5.6\%, Pearson
@@ -673,35 +689,38 @@ embeddings taken directly from the model, without any sparse decomposition, reac
 calibrated.
 
 Two things follow. On the best-powered reference no observational method approaches the
-intervention: 44.4\% against 0--11.1\%. Under the sparser references the ceiling is itself so
-low---11.1\% under TRRUST---that co-expression matches or exceeds it, which is what a median of one
+intervention: 44.4\% against 0--11.1\%. Under TRRUST the ceiling is itself so low (11.1\%) that
+co-expression exceeds it, which is what a median of one
 measurable target per factor produces: the reference is too thin to rank methods at all.
 The choice of universe matters for this calibration: scoring against a nominal 20,000-gene universe
 rather than the 6,546 measured genes makes random gene sets appear significant for 16.7\% of
-factors, because predictions can only be drawn from what is measured.
+factors under DoRothEA at all confidence levels, because predictions can only be drawn from what is measured.
 
 \subsection*{Perturbation responses are detectable but not transcription-factor specific}
 \label{sec:perturbation}
 
 We mapped perturbation responses at layer~11 using up to 200 CRISPRi cells per target against 600
 non-targeting cells of the same line, encoding every cell through the atlas dictionary (Methods).
-The panel comprises 20 perturbed transcription factors, 18 of them evaluable, and as a
-negative control ten
-perturbations of genes that are not transcription factors under any reference.
+The panel comprises 20 perturbed transcription factors, 18 of them evaluable---at least five of
+their DoRothEA targets (all confidence levels), the reference used for the per-line analyses, are
+among the measured genes---and as a negative control ten perturbations of genes that are not
+transcription factors under any reference.
 
 \paragraph{The unit of replication.} A perturbation is applied per cell, but a per-position
 statistic treats each gene position as an observation. The intraclass correlation of feature
-activation across positions within a cell is 0.000298, which at the observed 2,020 positions per
-cell gives a design effect of 1.61: the effective sample size is about 62\% of the nominal position
-count. The correction is worth making and we make it throughout---significance is assessed over
-cells---but its magnitude is bounded, because TopK sparsity leaves activations at different
-positions of one cell close to independent.
+activation across positions within a cell has a median of 0.000298 across factors, and with about
+2,020 positions per cell the per-factor design effect has a median of 1.61: the effective sample
+size is about 62\% of the nominal position count. Significance is therefore assessed over cells
+throughout (Fig.~\ref{fig:power}a), although the size of the correction is bounded, because TopK
+sparsity leaves activations at different positions of one cell close to independent.
 
-\paragraph{Responses are weak and non-specific.} Thresholding on effect size alone---a shift
-exceeding half a control standard deviation, with no correction for testing 4,608 features---the
-panel yields a mean of 3.20 responding features per factor, with 15 of 20 factors showing at least
-one. Correcting for multiple testing across features collapses this to two of twenty, so most of
-what a per-feature threshold registers does not survive the number of features being tested. Under
+\paragraph{Responses are weak and non-specific.} When responses are thresholded on effect size
+alone---a shift exceeding half a control standard deviation, with no correction for testing 4,608
+features---the panel yields a mean of 3.20 responding features per factor, with 15 of 20 factors showing at least
+one. Correcting for multiple testing across features collapses this to two of twenty factors with
+any responding feature when positions are pooled, and three when significance is assessed over
+cells, so most of what a per-feature threshold registers does not survive the number of features
+being tested. Under
 that correction the like-for-like comparison of the two units of replication gives 1.60 responding
 features per factor pooling positions and 1.90 assessing over cells (\suptab{cell_level}). The ten non-transcription-factor controls yield
 \emph{more} responding features than the transcription factors (2.30 versus 1.90), so what the
@@ -709,42 +728,52 @@ features register is not specific to transcription-factor perturbation.
 
 \paragraph{Where the sensitivity ends.} The clearest measurement of the limit asks how often each
 readout recovers the perturbed gene itself, on the same cells and on the same targets
-(\suptab{self_detection}). A target is evaluable only if its perturbed gene is both measured in the
-assay and present in the model's gene vocabulary, so that either readout could in principle recover
-it; 16 of the 20 factors in this panel qualify, the other four having no measurement of their own
-gene. Differential expression detects the perturbed gene when that gene's own expression differs
-between its perturbed cells and the non-targeting cells (Mann--Whitney over cells, Benjamini--
-Hochberg across all measured genes, FDR $< 0.05$). The SAE readout detects it when the gene appears
-among the top-20 activating genes of at least one responding feature, which is how the predicted
-target set is formed throughout.
+(\suptab{self_detection}). For this question a target is scorable only if its perturbed gene is
+both measured in the assay and listed among the top-20 genes of at least one dictionary feature, so
+that either readout could in principle recover it; 16 of the 20 factors in this panel qualify, the other four having no
+measurement of their own gene. The criterion concerns the perturbed gene itself, and so differs from
+the evaluability of target enrichment, which depends on the factor's curated targets. Differential expression detects the perturbed gene when that gene's own expression differs
+between its perturbed cells and the non-targeting cells (Mann--Whitney over cells,
+Benjamini--Hochberg across all measured genes, FDR $< 0.05$). The SAE readout detects it when the
+gene appears among the top-20 activating genes of at least one responding feature, which is how the
+predicted target set is formed throughout; a target that elicits no responding feature leaves the
+readout no gene list to search and counts as not detected.
 
 On that common basis, differential expression recovers the perturbed gene in \textbf{15 of 16}
-evaluable targets and the SAE feature response in \textbf{1 of 16}. The gap is not an artefact of
-the two rules differing: ranking all measured genes by effect size, the perturbed gene is the single
-most changed gene in the transcriptome in the median target, and scoring both readouts by the same
-rule---does the perturbed gene fall within the first 100 entries of the ranked list each produces---
-gives 16 of 16 for differential expression against 1 of 16 for the features.
+scorable targets and the SAE feature response in \textbf{1 of 16}. The gap is not an artefact of
+the two rules differing. Scoring both readouts by one rule---the perturbed gene falls within the
+first 100 entries of the ranked gene list each produces, by absolute effect size for differential
+expression and by responding-feature effect size for the SAE---gives 16 of 16 against 1 of 16; the
+one target that misses the FDR threshold, SRF, still ranks within the first 100. When all 6,546
+measured genes are ranked by effect size, the perturbed gene is the single most changed gene for the
+median target of this panel. The failure of the feature readout is mostly a failure to respond at all: 14
+of the 16 targets elicit no responding feature, and of the two that do, MAX is recovered.
 
 The perturbation is therefore unambiguously present in the expression profile of the same cells and
-is not registered by the feature responses. The features are not insensitive because the data are
-thin; they track global cell-state shifts rather than the gene-level consequences of the
-intervention. This is the specific sense in which detection is limited, and it is a property of what
-the dictionary encodes.
+is not registered by the feature responses. The limit is not thin data. In most targets no feature
+responds at all, and where features do respond, the non-transcription-factor controls respond as
+often as the factors, which is what a readout of shifts in overall cell state rather than of the
+gene-level consequences of the intervention would show. This is the specific sense in which
+detection is limited, and it is a property of what the dictionary encodes.
 
 \paragraph{Sample size.} Restricting to the 14 factors with at least 100 cells, so that sample size
 is not confounded with which factors are available, the responding-feature count is flat across a
 tenfold increase in cells (0.56 at $n{=}10$, 0.65 at $n{=}20$, 0.65 at $n{=}50$, 0.61 at
-$n{=}100$). Detection of the knockdown rises from 5.0\% to 7.1\% and saturates. Nominal target
-enrichment improves from $n{=}10$ to $n{=}50$ (7.7\% to 27.5\%) and then plateaus, the gain
-saturates well before the effect becomes substantial, and under correction across the panel no
-sample size yields a significant factor
-(\suptab{sweep}).
+$n{=}100$), each averaged over twenty random subsamples per factor (Fig.~\ref{fig:power}b). Recovery of the perturbed gene
+by the feature readout, counted over the draws of the 11 of these factors whose gene is scorable,
+rises from 6.4\% at $n{=}10$ to 9.1\% at $n{=}50$ and stays there. Nominal target enrichment,
+counted over the draws of the 13 factors that can be tested against DoRothEA, with a draw that
+yields no predicted target set counted as a failure, rises from 1.2\% at $n{=}10$ to 4.2\% at
+$n{=}50$ and falls back to 2.7\% at $n{=}100$. Every recovery and every enriched draw is the same
+factor, MAX, and under correction across the panel no sample size yields a significant factor
+(\suptab{sweep}). More cells make the one factor that already responds respond more reliably; they
+do not bring further factors into view.
 
 \paragraph{Widening the training distribution.} A dictionary trained on the same control cells
 pooled with 3,000 Tabula Sapiens cells from three primary tissues gives 2.55 responding features per
 factor against 1.90 for the atlas dictionary, with the same non-transcription-factor controls at
-2.30 and detection of the knockdown at 0 of 20. Diversifying the training distribution beyond
-immortalized lines does not make regulatory structure recoverable.
+2.30, and recovery of the perturbed gene in none of the 16 scorable targets. Diversifying the
+training distribution beyond immortalized lines does not make regulatory structure recoverable.
 
 \subsection*{Replication across cell lines and independent datasets}
 \label{sec:replication}
@@ -756,13 +785,16 @@ generated by other groups with other protocols and substantially larger gene pan
 
 Across K562, RPE1, Jurkat and HepG2 the pattern is the same. Pooling the four lines,
 \textbf{1 of 66} evaluable transcription factors shows target enrichment at FDR $< 0.05$
-(1.5\%): none of 18 in K562, none of 16 in RPE1, one of 16 in Jurkat and none of 16 in HepG2. The
-perturbed gene itself, under the definitions above and restricted to the 61 of 68 factors that are
-evaluable in their line, is recovered by differential expression in 55 cases and by the feature
-responses in 2 (\suptab{self_detection}). Responding-feature
+(1.5\%): none of 18 in K562, none of 16 in RPE1, one of 16 in Jurkat and none of 16 in HepG2. Of the 68
+perturbed factors across the four lines (20, 16, 16 and 16), 61 are scorable, all seven exclusions
+being factors whose own gene is absent from the assay. Under the definitions above, the perturbed
+gene is recovered by differential expression in 55 of the 61 and by the feature responses in 2 (56
+against 2 under the matched top-100 rule; \suptab{self_detection}); in 51 of the 61 scorable
+factors no feature responds at all, and the two feature-readout recoveries are the same factor,
+MAX, in K562 and in Jurkat. Responding-feature
 counts are low throughout (means of 0.06--1.90 per factor) and do not separate transcription
 factors from the non-transcription-factor controls, which average 0.17--2.30 in the same lines. The
-design effect is 1.61--1.73 everywhere, so the correction for the unit of replication behaves
+median design effect is 1.61--1.73 in every line, so the correction for the unit of replication behaves
 consistently across backgrounds. RPE1 is a non-transformed retinal pigment epithelial line and
 HepG2 a hepatocyte line, so the result is not confined to the leukaemic backgrounds in which these
 models are most often probed.
@@ -772,9 +804,11 @@ difference changes the result. In THP-1 monocytes 18,649 genes are measured and 
 perturbed factor has 19.5 curated TRRUST targets among them; in the K562 Perturb-seq data 33,694
 genes are measured. The Perturb-seq screen is a CRISPR \emph{activation} experiment, so it also
 tests the question under gene induction rather than repression: the median perturbed factor is
-induced with a Cohen's $d$ of $+0.98$ and yields 405 differentially expressed genes.
+induced with a Cohen's $d$ of $+0.98$ and yields a median of 128 differentially expressed genes.
 
-On these data the features do recover targets. Against DoRothEA the SAE reaches 20--22\% of factors
+On these data the features do recover targets, under the response criterion used for the external
+datasets, which is more permissive than that of the primary panel (Methods). Against DoRothEA the SAE
+reaches 20--22\% of factors
 in the THP-1 data and 23--25\% in the Perturb-seq data, where on the primary panel it reached none.
 Against TRRUST it reaches none in either, while differential expression on the same cells reaches
 18\% and 30\%.
@@ -784,24 +818,25 @@ perturbations of genes absent from every reference network, put through the iden
 with their predicted sets tested against the \emph{same} regulons as the transcription factors.
 
 Against the high-confidence DoRothEA subset, a factor's own predicted set is enriched for its own
-regulon in 3 of 13 cases (23\%). Of the nine control perturbations that produced any prediction,
-one is enriched for at least one factor's regulon (11\%), giving 1 significant test in 117
-factor-by-regulon comparisons. The difference is in the direction specificity would predict, but a
-13-factor panel cannot establish it: Fisher's exact test on 3 of 13 against 1 of 9 gives
-$p = 0.62$.
+regulon in 3 of 13 cases (23\%). Of the ten control perturbations, one is enriched for at least
+one factor's regulon (10\%); one further control elicits no responding feature and so produces no
+predicted set, which counts as a failure. That gives 1 significant test in 130 factor-by-regulon
+comparisons. The difference is in the direction specificity would predict, but a 13-factor panel
+cannot establish it: Fisher's exact test on 3 of 13 against 1 of 10 gives $p = 0.60$.
 
 Against the union of all confidence levels the comparison is decisive in the other direction. The
-matching factors reach 4 of 16 (25\%) while 8 of the 9 control perturbations enrich for at least
-one regulon ($p = 0.004$, controls higher). Those regulons have a median of 402 measured genes and
+matching factors reach 4 of 16 (25\%) while 8 of the 10 control perturbations enrich for at least
+one regulon ($p = 0.014$, controls higher). Those regulons have a median of 402 measured genes and
 reach 9,321, and a broad expression signature enriches for them regardless of which gene was
 perturbed. The all-confidence tier does not measure regulatory recovery and we do not read it as
 such.
 
 Two conclusions follow. The absence of detectable transcription-factor specificity in the primary
 CRISPRi panel is substantially a property of that assay: with a median of one measurable target per
-factor, neither these features nor differential expression on the same cells nor established
+factor, neither these features nor differential expression of the knockdown nor established
 network inference can demonstrate specificity there. On perturbation data that measure the
-transcriptome the features do produce enrichment for curated regulons, at a rate above the
+transcriptome, and under the more permissive response criterion applied there, the features do
+produce enrichment for curated regulons, at a rate above the
 non-regulatory controls under the high-confidence reference and below them under the permissive
 one. The high-confidence comparison is the interpretable one and it is under-powered: three factors
 against one control gene, on a panel of thirteen. What can be stated is that these data do not
@@ -862,20 +897,22 @@ term's genes excluding that top-20; and a size-matched random gene set stratifie
 and detection frequency, drawn per feature. The dotted line marks a ratio of one.}{fig:causal}{}
 
 \reviewfig{fig_ceiling.pdf}{\textbf{What these data can support.} (a)~Fraction of transcription
-factors whose predicted target set is enriched for its curated targets, at matched prediction-set
-size and under one hypergeometric framework, for every method. (b)~How many perturbed
+factors whose predicted target set is enriched for its curated targets, with prediction sets capped at 100 genes
+and under one hypergeometric framework, for every method. (b)~How many perturbed
 transcription factors have enough curated targets among the measured genes to be evaluable at
 all.}{fig:ceiling}{}
 
 \reviewfig{fig_power_replication.pdf}{\textbf{Unit of replication, sample size, and replication
 across cell lines.} (a)~Responding features per target under a cell-level test against a
-position-pooled test on the same cells; the dashed line is equality. (b)~Detection of the
-knocked-down gene itself, and the number of responding features, as a function of perturbed cells
-per target, restricted to the 14 factors with at least 100 cells so that sample size is not
-confounded with which factors are available. (c)~Fraction of evaluable transcription factors with
+position-pooled test on the same cells; the dashed line is equality. (b)~Recovery of the perturbed
+gene by the feature readout, as a percentage of random subsamples, and the number of responding
+features, as a function of perturbed cells per target, restricted to the 14 factors with at least
+100 cells so that sample size is not confounded with which factors are available; recovery is
+counted over the subsamples of the 11 of these whose perturbed gene is scorable (Methods). (c)~Fraction of evaluable transcription factors with
 target enrichment in each cell line, with perturbed and control cells drawn from the same
 line.}{fig:power}{}
 
+\clearpage
 \section{Discussion}
 We have presented a systematic application of sparse autoencoders to single-cell foundation models,
 producing feature atlases for two architecturally distinct models: 82,525 features across 18 layers
@@ -924,7 +961,8 @@ effects~\cite{kendiukhov2025systematic}. Computation is therefore organized arou
 the residual stream rather than around architectural components, which is why component-level
 interventions missed it. The scope of that effect is narrow, however: it falls on the genes the
 feature fires on and not on the remainder of the biological process the feature is annotated with,
-which is indistinguishable from a size- and activation-matched random gene set. A feature is a
+which for features chosen without regard to their annotation is indistinguishable from a
+size-matched random gene set stratified on expression rank and detection frequency. A feature is a
 handle on its own support, not on the pathway its label names---a distinction that matters for
 anyone intending to use SAE features as intervention targets.
 
@@ -968,40 +1006,33 @@ and the sparse features recover targets for 1 of 66 factors across four cell lin
 is not that the models lack regulatory structure but that the measurement cannot decide the
 question.
 
-On perturbation data that measure the transcriptome the flat null does not reproduce. In a
-CRISPR-activation screen with 33,694 genes measured and strong induction, a factor's predicted
-target set is enriched for its own high-confidence regulon in 3 of 13 cases, against 1 of 9
-perturbations of genes absent from every reference network. That is the direction specificity
-predicts, and the panel is too small to establish it ($p = 0.62$). Against low-confidence regulons
-of several hundred genes the comparison reverses outright---8 of 9 controls enrich---so that tier
-measures breadth of the predicted set rather than regulatory recovery.
+On perturbation data that measure the transcriptome, and under the more permissive response
+criterion applied to them, the flat null does not reproduce. In a CRISPR-activation screen with
+33,694 genes measured and strong induction, a factor's predicted target set is enriched for its own
+high-confidence regulon in 3 of 13 cases, against 1 of 10 perturbations of genes absent from every
+reference network. That is the direction specificity predicts, and the panel is too small to
+establish it ($p = 0.60$). Against regulons pooled over all confidence levels, of several hundred
+genes, the comparison reverses outright---8 of 10 controls enrich---so that tier measures breadth of the predicted set
+rather than regulatory recovery.
 
 What this study can support is therefore bounded on both sides. It is not the absence of regulatory
 information: the assay the atlas was built on cannot detect such information if it is present, and
-on data that can, the null does not hold. Neither is it the presence of a factor-specific signal:
+on data that can, the null does not hold under a permissive response criterion. Neither is it the presence of a factor-specific signal:
 the one comparison capable of demonstrating that rests on thirteen factors in a single screen and
 does not reach significance. Settling the question needs a perturbation panel substantially larger
 than any single published screen provides. What we can state without qualification is that an
 interpretability result reported on a 6,546-gene assay is measuring the assay as much as the
 model.
 
-\paragraph{Where the unit of analysis matters, and by how much.}
-A perturbation is applied to a cell, but a per-position statistic treats every gene position in
-that cell as a separate observation. Whether this matters depends on how strongly feature
-activation is correlated within a cell, which is an empirical question we can answer rather than
-assume. The intraclass correlation of SAE feature activation across positions of the same cell is
-$2.98 \times 10^{-4}$, which for the observed 2,020 positions per cell gives a design
-effect of 1.61, that is an effective sample size of 62\% of the nominal count. The effective sample size is therefore a modest fraction of the
-nominal position count rather than smaller by three orders of magnitude: sparse feature activations
-at different gene positions of one cell are close to independent, because the sparsity pattern
-dominates the within-cell variance.
-
-The correction is nonetheless the right one to make, and we make it: significance is assessed with
-the cell as the unit of replication throughout, holding the effect-size definition fixed at the
-position-level scale so that the cell-level and position-level results differ only in what is
-counted as an independent observation. We recommend the cell-level formulation as the default for
-any interpretability analysis that tests per-position statistics against a per-cell intervention,
-while noting that its practical effect here is bounded and measurable.
+\paragraph{Where the unit of analysis matters.}
+Because a perturbation is applied to a cell, significance for perturbation responses should be
+assessed over cells, and we would recommend that as the default for SAE analyses of single-cell
+models. For these dictionaries the practical cost of pooling positions is bounded---a median design effect
+of 1.61---because TopK sparsity leaves activations at different positions of one cell close to
+independent. That is a property of sparse codes rather than a general guarantee: for dense
+representations, or for statistics built on quantities that are strongly shared within a cell,
+within-cell correlation could be far higher, and the intraclass correlation should be reported
+alongside any position-level test.
 
 \paragraph{Implications for foundation model training.}
 Current scFM training objectives may inherently bias representations toward co-expression. Learning
@@ -1195,7 +1226,7 @@ state was encoded through the SAE and the contribution of one feature, its activ
 decoder atom, was subtracted from the residual stream; the forward pass then continued to the
 output. Because the intervention is subtractive rather than a substitution of the reconstruction,
 no reconstruction error is introduced. The readout is the logit of each position's own gene token. Disruption is the
-mean change in output logits at a set of gene positions.
+mean absolute change in output logits at a set of gene positions.
 
 Three properties of the design keep the evaluation independent of the annotation. First, features
 are drawn from three arms: the most richly annotated features, a uniformly random sample of
@@ -1215,53 +1246,68 @@ For each perturbation target we sampled up to 200 CRISPRi cells and compared the
 non-targeting control cells of the same line, encoding every cell through the layer-11 SAE as
 described above. A feature responds if its per-cell mean activation differs between perturbed and
 control cells (Mann--Whitney $U$ over cells, Benjamini--Hochberg across features, FDR $< 0.05$) and
-the shift exceeds half a control standard deviation, the latter measured on the position-level
-scale so that the cell-level and position-level analyses differ only in the inference. The cell is the unit of replication throughout: gene positions
+the shift exceeds half a control standard deviation. The shift is the perturbed cells' mean
+activation, averaged over cells, minus the control mean taken over gene positions, in units of the
+control position-level standard deviation; the position-pooled comparison uses the same control
+scale, so that the two analyses are judged against one threshold. The cell is the unit of
+replication throughout: gene positions
 within a cell are not independent observations, and we report the intraclass correlation of feature
 activation within cells together with the number of features that a position-pooled test would call
 significant on exactly the same cells.
 
-TF specificity is evaluated in the same framework as every other method (below): the union of the
+TF specificity is evaluated with the same test as every other method (below): the union of the
 top-20 gene lists of responding features, ranked by effect size, forms the predicted target set,
-which is tested for enrichment of the TF's curated targets by hypergeometric test with
-Benjamini--Hochberg correction across the panel. A label-permutation null, in which perturbed and
-control labels are shuffled across the same cells, calibrates the procedure.
+which is tested for enrichment of the TF's curated targets by hypergeometric test over the measured
+genes with Benjamini--Hochberg correction across the panel. In the per-line analyses the full union
+is tested against DoRothEA at all confidence levels, for the factors with at least five such targets
+among the measured genes, which we call evaluable; in the benchmark, where every method's list is
+capped at 100 genes, the union is truncated to its first 100, and a factor with no responding feature
+has no list and is scored as a failure. A label-permutation null, in which perturbed and control
+labels are shuffled across the same cells, calibrates the procedure.
 
 \subsection*{Detection of the perturbed gene}
 
 Both readouts are asked how often they recover the perturbed gene itself, which requires a common
-evaluable set and an explicit rule for each, since the two operate on different quantities.
+set of scorable targets and an explicit rule for each, since the two operate on different quantities.
 
-\emph{Evaluable set.} A target is evaluable only if its perturbed gene is measured in the
-expression assay \emph{and} present in the model's gene vocabulary, so that it could appear in a
-feature's gene list. A target failing either condition is excluded from both the numerator and the
+\emph{Scorable set.} A target is scorable only if its perturbed gene is measured in the
+expression assay \emph{and} listed among the top-20 genes of at least one feature of the dictionary,
+so that it could appear in a responding feature's gene list. A target failing either condition is excluded from both the numerator and the
 denominator of both readouts, rather than being counted as a failure by one and omitted by the
 other.
 
 \emph{Differential expression.} The perturbed gene is detected when its own expression differs
 between its perturbed cells and the non-targeting cells of the same line, by Mann--Whitney over
-cells with Benjamini--Hochberg correction across all measured genes at FDR $< 0.05$. This is the
-same test, on the same cells, as the differential-expression arm of the recoverability benchmark,
-except that the perturbed gene is retained rather than excluded.
+cells with Benjamini--Hochberg correction across all measured genes at FDR $< 0.05$, computed on the
+cells of the feature analysis (600 non-targeting cells in K562 and 400 in the other lines).
 
-\emph{SAE feature response.} The perturbed gene is detected when it appears among the top-20
-activating genes of at least one responding feature, responding being defined as elsewhere in this
-work. This is the rule by which the predicted target set is formed, applied to the perturbed gene
-instead of to its curated targets.
+\emph{SAE feature response.} A feature responds when it meets the criterion of the preceding
+subsection: per-cell mean activation differing between perturbed and control cells (Mann--Whitney
+$U$ over cells, Benjamini--Hochberg across the 4,608 features, FDR $< 0.05$) with a shift exceeding
+half a control standard deviation. The perturbed gene is detected when it appears among the top-20
+activating genes of at least one responding feature. This is the rule by which the predicted target
+set is formed, applied to the perturbed gene instead of to its curated targets; a target with no
+responding feature counts as not detected.
 
 \emph{Matched comparison.} Because those two rules ask different questions, we additionally score
-both readouts identically: each emits a ranked list over genes---by absolute effect size for
-differential expression, by responding-feature effect size for the SAE---and the perturbed gene
+both readouts identically: each emits a ranked list over genes---by absolute effect size (Cohen's
+$d$) for differential expression, the statistic by which the benchmark's differential-expression arm
+ranks genes, here computed on the cells of the feature analysis and with the perturbed gene
+retained, and by responding-feature effect size for the SAE---and the perturbed gene
 counts as detected if it falls within the first 100 entries. Differential expression is computed on
 exactly the cells the per-cell feature matrices were built from, whose row indices are recorded
-alongside them.
+alongside them. Every rate of perturbed-gene recovery reported in this work, including those of the
+sample-size sweep and of the dictionary trained on a wider cell distribution, uses these definitions
+and this scorable set. Scorability is distinct from the evaluability of target enrichment, which
+requires at least five of the factor's curated targets among the measured genes.
 
 \subsection*{Recoverability benchmark}
 
 A recovery rate is interpretable only against the amount of information the measurements contain.
-We therefore evaluated several methods on one footing: each emits a ranked list of putative targets
-for every TF in the panel, the top 100 of which are tested for enrichment of that TF's curated
-targets by hypergeometric test with Benjamini--Hochberg correction across the panel.
+We therefore evaluated several methods on one footing: each emits a ranked list of up to 100
+putative targets for every TF in the panel, which is tested for enrichment of that TF's curated
+targets by hypergeometric test with Benjamini--Hochberg correction across the panel; a TF for which
+a method emits no list is scored as a failure.
 
 \emph{Panel.} TFs perturbed in the cell line with at least 50 cells and at least 5 curated targets
 present among the 6,546 measured genes. The second criterion is reported explicitly, because a TF
@@ -1272,8 +1318,9 @@ whose curated targets are not measured cannot show target-specific behaviour und
 measured genes; we report both, and the random-gene-set control is calibrated only under the
 measured-gene universe.
 
-\emph{Methods.} (i)~Differential expression of the knockdown itself (Mann--Whitney over cells,
-perturbed vs non-targeting, Benjamini--Hochberg across genes), which is perturbation-aware and
+\emph{Methods.} (i)~Differential expression of the knockdown itself: measured genes ranked by the
+absolute effect size (Cohen's $d$) between the perturbed cells and 2,000 non-targeting cells of the
+same line, with the perturbed gene excluded, which is perturbation-aware and
 constitutes the empirical ceiling attainable on these data. (ii)~GENIE3~\cite{huynhthu2010genie3}
 and (iii)~GRNBoost2~\cite{moerman2019grnboost2}, in their published formulation: every target gene
 is regressed on the candidate regulators with a tree ensemble and regulators are ranked by variable
@@ -1306,10 +1353,13 @@ were excluded. Counts were CP10K-normalized and log1p-transformed as for the pri
 genes were mapped to the model vocabulary by symbol, which covers 13,601 of 18,649 and 18,121 of
 33,694 genes respectively.
 
-Each dataset was analysed with the atlas dictionary at layer~11 under the pipeline described above:
-100 cells per target against 400 non-targeting cells, cell-level Mann--Whitney with
-Benjamini--Hochberg across features, and the same hypergeometric enrichment of a 100-gene predicted
-target set. Panels comprise the perturbed transcription factors with at least 50 cells and at least
+Each dataset was analysed with the atlas dictionary at layer~11: 100 cells per target against 400
+non-targeting cells, cell-level Mann--Whitney with Benjamini--Hochberg across features, and the same
+hypergeometric enrichment of a predicted target set capped at 100 genes. For these datasets the
+half-standard-deviation effect threshold was applied to the standardized difference of per-cell
+means (Cohen's $d$) rather than to the position-level scale used for the primary panel. That
+criterion admits considerably more responding features, so the external analyses are the more
+permissive of the two. Panels comprise the perturbed transcription factors with at least 50 cells and at least
 five curated targets among the measured genes.
 
 For the specificity control, ten perturbations of genes absent from every reference network were
@@ -1326,8 +1376,12 @@ The atlas SAE was retrained at layers 0 and 11 under five independent seeds with
 training subsample held fixed, isolating initialization and batch-order stochasticity, plus one
 additional run per layer with a different 1M-position training subsample. Dictionaries were compared
 by decoder cosine similarity, reporting both the unconstrained best match for each atom and a greedy
-one-to-one assignment. Variance explained, dead-feature count, decoder coherence, annotation rate,
-and module count were recomputed per run.
+one-to-one assignment. Variance explained, dead-feature count on 100,000 held-out positions, decoder
+coherence, annotation rate and module count were recomputed per run. The annotation rate here uses a
+lighter protocol than the atlas annotation---400 randomly sampled features per run, Fisher's exact
+tests of each feature's top-20 genes against a 20,000-gene background, with Benjamini--Hochberg
+correction across the terms each feature overlaps---so it measures run-to-run spread and its level
+is not comparable with Table~\ref{tab:full18}.
 
 \subsection*{Matched cross-model comparison}
 

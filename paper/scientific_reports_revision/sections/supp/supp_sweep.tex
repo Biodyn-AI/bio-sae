@@ -4,16 +4,16 @@
 \label{tab:sweep}
 \smallskip
 \small
-\begin{tabular}{rrrrr}
+\begin{tabular}{rrrr}
 \toprule
-Cells per target & Responding features & Detects knockdown (\%) & Nominal enrichment (\%) & Draws \\
+\shortstack{Cells per\\target} & \shortstack{Responding features\\(mean)} & \shortstack{Nominally enriched\\draws (\%)} & \shortstack{Perturbed gene recovered\\draws (\%)} \\
 \midrule
-10 & 0.56 & 5.0 & 7.7 & 280 \\
-20 & 0.65 & 6.8 & 15.5 & 280 \\
-50 & 0.65 & 7.1 & 27.5 & 280 \\
-100 & 0.61 & 7.1 & 26.9 & 280 \\
+10 & 0.56 & 3/260 (1.2) & 14/220 (6.4) \\
+20 & 0.65 & 9/260 (3.5) & 19/220 (8.6) \\
+50 & 0.65 & 11/260 (4.2) & 20/220 (9.1) \\
+100 & 0.61 & 7/260 (2.7) & 20/220 (9.1) \\
 \bottomrule
 \end{tabular}
 \\[2pt]
-\footnotesize Restricted to the 14 transcription factors with at least 100 cells, so sample size is not confounded with which factors are available. Twenty bootstrap draws per factor per sample size. Enrichment p-values are nominal; under Benjamini--Hochberg across the panel no sample size yields a significant factor.
+\footnotesize Restricted to the 14 transcription factors with at least 100 cells, so sample size is not confounded with which factors are available; twenty random subsamples, drawn without replacement, per factor and sample size. Responding features are averaged over all 280 draws. Nominal enrichment is counted over the draws of the 13 factors with at least five DoRothEA targets (all confidence levels) among the measured genes, a draw yielding no predicted target set counting as a failure; every enriched draw is MAX, and under Benjamini--Hochberg across the panel no sample size yields a significant factor. Recovery of the perturbed gene uses the definition of Table~\ref{tab:self_detection} and is counted over the draws of the 11 scorable factors; the factor recovered is MAX in every draw in which recovery occurs.
 \end{table}

@@ -1,0 +1,271 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\input{sections/supp_numbers}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\newcommand{\point}[1]{\par\medskip\noindent{\color{black!70}\itshape #1}\par}
+\newcommand{\reply}{\par\noindent\textbf{Response.}\ }
+
+\begin{document}
+
+\begin{center}
+{\large\textbf{Response to Reviewers}}\\[4pt]
+\emph{Sparse autoencoders reveal organized biological knowledge but minimal regulatory logic in
+single-cell foundation models}\\[2pt]
+Scientific Reports, submission fbb71648-3418-4139-b1df-d7dd0b5456d6
+\end{center}
+
+Dear Dr Charoensawan,
+
+Thank you for the further assessment of the manuscript, and we thank Reviewer~2 for a careful
+reading. The remaining point is addressed below. In answering it we re-checked the manuscript
+against the code and the result files, and the further corrections that this produced are listed
+after the reply. Page and line numbers refer to the revised manuscript.
+
+\section*{Reviewer 2}
+
+\point{The reported rates of 15/16, 1/20, and 2/68 appear to arise from different detection
+procedures and partially different denominators. Please define precisely what constitutes detection
+of the perturbed gene by differential expression and by the SAE feature-response analysis.}
+
+\reply The reviewer is correct on both counts. The three rates were not computed on a common set of
+targets, and the previous version did not define either detection procedure where the numbers were
+given. We have corrected the reporting, defined both procedures in a dedicated Methods subsection,
+added a comparison in which both readouts are scored by one identical rule, and applied the same
+definitions wherever recovery of the perturbed gene is reported in the paper.
+
+\textbf{Where the denominators came from.} The primary K562 panel has 20 perturbed transcription
+factors. For four of them (BRF2, GATA1, HINFP, STAT5A) the perturbed gene is not among the 6,546
+genes measured by the assay, so neither readout can recover it. The rate 15/16 was computed over the
+16 factors whose gene is measured; 1/20 was computed over all 20, in effect counting the four
+unmeasurable targets as failures of the feature readout. The rate 2/68 pooled all targets in the
+four cell lines and likewise included the seven whose gene is not measured.
+
+\textbf{The cells were not identical either.} The previous version described the two readouts as
+computed on identical cells. They were not: the differential-expression figure was taken from the
+differential-expression arm of the recoverability benchmark, which compares each factor's perturbed
+cells with 2,000 non-targeting cells, whereas the feature responses use 600. Differential expression
+of the perturbed gene has now been recomputed on exactly the cells of the feature analysis, whose row
+indices are stored with the feature matrices. The K562 count is unchanged at 15 of 16 (median
+Cohen's $d$ of the knockdown $-1.17$, against $-1.19$ before); in the manuscript the effect-size
+sentence is replaced by the rank of the perturbed gene among all measured genes
+(\suptab{self_detection}).
+
+\textbf{Two eligibility criteria, now named differently.} The manuscript also calls a factor
+\emph{evaluable}, a criterion for target enrichment rather than for detecting the perturbed gene: at
+least five of the factor's curated targets must be among the measured genes. Under DoRothEA at all
+confidence levels, the reference of the per-line analyses, this holds for 18 of the 20 K562 factors
+and 66 of the 68 pooled. Eligibility for detecting the perturbed gene depends on a different
+property, the perturbed gene itself, and gives different counts (16 of 20 and 61 of 68). The two are
+now named differently---\emph{evaluable} for target enrichment, with the reference and threshold
+stated, and \emph{scorable} for detection of the perturbed gene---and the distinction is stated in
+Results and Methods.
+
+\textbf{Definitions now used throughout} (Methods, ``Detection of the perturbed gene''):
+
+\begin{itemize}
+\item \emph{Scorable target.} The perturbed gene is measured in the expression assay \emph{and}
+listed among the top-20 genes of at least one feature of the dictionary, so that it could appear in
+a responding feature's gene list and either readout could in principle recover it. A target that
+fails either condition is removed from the numerator and the denominator of \emph{both} readouts. In
+these data every exclusion is a gene absent from the assay.
+
+\item \emph{Detection by differential expression.} The perturbed gene's own expression differs
+between the perturbed cells and the non-targeting cells of the same line: two-sided Mann--Whitney
+$U$ test over cells, Benjamini--Hochberg correction across all 6,546 measured genes, detected at
+FDR $< 0.05$. The cells are those of the feature analysis: up to 200 perturbed cells per target and
+600 non-targeting cells in K562, and up to 100 and 400 in the other lines.
+
+\item \emph{Detection by the SAE feature response.} A feature \emph{responds} to a perturbation
+when its per-cell mean activation differs between perturbed and control cells (Mann--Whitney $U$
+over cells, Benjamini--Hochberg across the 4,608 features of the layer-11 dictionary,
+FDR $< 0.05$) and the shift exceeds half a control standard deviation on the position-level scale.
+The perturbed gene is detected when it appears among the top-20 activating genes of at least one
+responding feature. This is the rule that forms the predicted target set throughout the paper,
+applied to the perturbed gene instead of its curated targets. If no feature responds, the readout
+has no gene list to search and the target counts as not detected.
+
+\item \emph{Matched rule.} The two definitions above ask different questions (a significance test
+on one gene against membership in a feature's gene list), so both readouts are also scored by one
+identical rule. Each produces a ranked gene list---all measured genes by absolute effect size
+(Cohen's $d$) for differential expression, computed on the cells of the feature analysis with the
+perturbed gene retained, and the genes of the responding features by feature effect size for the
+SAE---and the perturbed gene counts as recovered if it is among the first 100 entries.
+\end{itemize}
+
+\textbf{Results on the common scorable set} (\suptab{self_detection}):
+
+\begin{center}
+\small
+\begin{tabular}{lccccccc}
+\toprule
+& & \multicolumn{2}{c}{Defined rules} & \multicolumn{2}{c}{Matched top-100} & Any responding & Median DE \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Cell line & Scorable & DE & SAE & DE & SAE & feature & rank \\
+\midrule
+K562   & 16 of 20 & 15 & 1 & 16 & 1 & 2  & 1 \\
+RPE1   & 16 of 16 & 13 & 0 & 12 & 0 & 4  & 9.5 \\
+Jurkat & 14 of 16 & 14 & 1 & 14 & 1 & 3  & 1 \\
+HepG2  & 15 of 16 & 13 & 0 & 14 & 0 & 1  & 1 \\
+\midrule
+Pooled & 61 of 68 & 55 & 2 & 56 & 2 & 10 & 2 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The rates the reviewer quotes therefore become \textbf{15 of 16} against \textbf{1 of 16} in the
+primary K562 panel, and \textbf{55 of 61} against \textbf{2 of 61} pooled across the four lines,
+with the same denominator for both readouts in each case. Three further points are stated in the
+revised text; the factor-by-factor detail of the first is given here.
+
+\begin{itemize}
+\item \emph{The contrast does not depend on the rule.} Under the matched rule the counts are 16 of
+16 against 1 of 16 in K562 and 56 of 61 against 2 of 61 pooled. For differential expression the two
+rules disagree on 11 of the 61 targets, in both directions. In K562, SRF misses FDR $< 0.05$ but
+ranks third of 6,546 genes. In RPE1, four factors are significant but rank between 112th and 401st,
+and three are not significant but rank within the first 100. In HepG2, THAP1 is significant but ranks
+104th, and HMBOX1 and SETDB1 are not significant but rank second. Every one of the 61 scorable
+targets is detected by differential expression under at least one of the two rules. For the feature
+readout the two rules agree on every target.
+
+\item \emph{Why the feature readout fails.} In 51 of the 61 scorable targets no feature responds at
+all, so there is no feature gene list in which the perturbed gene could appear. Among the ten
+targets that do elicit a response the perturbed gene is recovered twice, and both are the same
+factor, MAX, in K562 and in Jurkat.
+
+\item \emph{Magnitude of the perturbation.} Ranked among all 6,546 measured genes by effect size,
+the perturbed gene has a median rank of 1 in K562, Jurkat and HepG2 and of 9.5 in RPE1, for a pooled
+median of 2. The knockdown is thus among the largest expression changes in the same cells, and the
+feature responses still do not register it.
+\end{itemize}
+
+\textbf{Other places the same quantities are reported.} Three further places reported recovery of
+the perturbed gene, or a related rate, over unstated or mixed denominators, and are corrected.
+
+\begin{itemize}
+\item \suptab{cell_level} listed whether the perturbed gene was detected for all 20 K562 factors,
+including the four that are not scorable. Those four are now marked as not scorable, and the
+footnote gives 1 of 16. Its intraclass-correlation column, which had rounded to zero, is printed in
+full, and the ratio column, which showed 0.0 where the ratio is undefined, now leaves those cells
+blank and gives the panel totals (32 against 38 responding features).
+
+\item The sample-size sweep reported recovery of the perturbed gene over 14 factors, three of which
+are not scorable; it is now counted over the subsamples of the 11 scorable factors and rises from
+6.4\% at 10 cells to 9.1\% at 50 cells and above. The same sweep reported nominal target enrichment
+only among subsamples that produced a predicted target set (7.7\% rising to 27.5\%), a denominator
+the table did not state and which changed with sample size. It is now counted over all subsamples of
+the 13 factors that can be tested against DoRothEA, a subsample with no prediction counting as a
+failure as elsewhere in the paper: 1.2\% at 10 cells, 4.2\% at 50 and 2.7\% at 100. Every recovery
+and every enriched subsample is the same factor, MAX, which the text now states. The conclusion is
+unchanged and sharper: more cells make one responsive factor respond more reliably without bringing
+others into view. \suptab{sweep} gives each column with its own denominator.
+
+\item The dictionary trained on a wider cell distribution was reported as recovering the perturbed
+gene in 0 of 20 targets; it is now 0 of the 16 scorable targets.
+\end{itemize}
+
+\section*{Further corrections from re-checking the manuscript}
+
+Re-checking the manuscript against the code and the result files found the following,
+which have been corrected. None reverses a conclusion; where wording or a number changed, the
+change is stated.
+
+\begin{itemize}
+\item \emph{External datasets: response threshold.} The Methods stated that the two external
+datasets were analysed under the pipeline of the primary panel. In one respect they were not: the
+half-standard-deviation threshold was applied to the standardized difference of per-cell means
+(Cohen's $d$) rather than to the position-level scale, which admits considerably more responding
+features. The Methods now state the criterion actually used, and the Results, Discussion and
+abstract describe the external enrichment as obtained under a permissive response threshold.
+
+\item \emph{External datasets: control denominators.} One of the ten non-regulatory control
+perturbations produced no predicted set and had been left out of the control arm. It is now counted
+as a failure, as abstentions are everywhere else in the paper: 1 of 10 controls enrich under
+high-confidence DoRothEA (previously 1 of 9; Fisher's $p = 0.60$, previously 0.62), and 8 of 10
+under the all-confidence tier ($p = 0.014$, previously 0.004). The comparison is now computed by a
+dedicated script in the code archive.
+
+\item \emph{Causal ablation.} The Results described the intervention as substitution of the SAE
+reconstruction and the null as matched in mean activation; both now match the Methods and the code
+(the feature's contribution is subtracted; the null is size-matched and stratified on expression rank
+and detection frequency). The 14 features without a held-out set are explained correctly: they carry
+no ontology annotation. The richly annotated arm, where held-out and matched-random sets differ
+significantly ($p = 0.006$) but by a median of only 0.13, is no longer described as indistinguishable,
+and the conclusion notes that small excess. One median is corrected from 64.3$\times$ to
+64.2$\times$, and the arm counts of \suptab{causal_arms} note that one feature was drawn in both
+random arms.
+
+\item \emph{Descriptions brought in line with the code.} The effect-size threshold is described
+exactly; the Methods state that per-line enrichment tests the full union of responding-feature gene
+lists, whereas the benchmark caps every list at 100 genes and scores a factor without a list as a
+failure; the benchmark's differential-expression arm is described as a ranking by absolute effect
+size against 2,000 non-targeting cells; and the unannotated-feature responsiveness screen is labelled
+as an uncorrected effect-size screen, distinct from the responding-feature criterion.
+
+\item \emph{Numbers and their scope.} The external Perturb-seq factors yield a median of 128
+differentially expressed genes (405 was the mean); the cross-layer permutation-null threshold is
+2.85 or below for every pair (2.46 was the lowest pair), and the highway fractions are now labelled
+by the position sample they come from (500,000 positions, or the 100,000-position subsample of the
+permutation null); the design effects are identified as medians across factors; two statements in
+the benchmark interpretation are restricted to the reference for which they hold; and the
+seed-stability annotation rates are identified as coming from a lighter protocol than the atlas
+annotation, so their level is not that of Table~1.
+
+\item \emph{Figures and tables.} The dead-feature panel of Fig.~1 now shows the counts of Table~1,
+and its alignment panel uses the terms of Table~1; the Table~1 caption states the axes used for
+alignment and why the capacity-matched percentages differ slightly; the layer-11 rows of Table~3 list
+their leading genes, as the layer-0 rows do, F3692 is labelled with its leading term (G2/M
+transition) as well as ER-associated degradation, and the databases column lists every source with
+a significant enrichment; the benchmark lists are described as capped at 100 genes in the Fig.~8
+legend and \suptab{ceiling}; legends that overlapped data in Figs.~5 and 7 and Supplementary Fig.~S1
+are moved; Supplementary Fig.~S2 now fits the page with its legend, and Supplementary Fig.~S3 uses the
+alignment terms of the main text. Several supplementary captions are corrected: the atlas cohort is
+described as the multi-line control cohort rather than as K562; the bold row of
+\suptab{hyperparam} is identified as a retrained grid cell rather than the atlas dictionary; and
+the captions of \suptab{highways_consecutive}, \suptab{svd_sweep}, \suptab{unannotated_new} and
+\suptab{novel} are corrected, and \suptab{cascades} is reset so that its text is no longer stretched.
+
+\item \emph{Supplementary numbering.} The new \suptab{self_detection} shifts the former Supplementary
+Tables S21--S26 to S22--S27; the in-text references follow automatically.
+\end{itemize}
+
+\section*{Changes in the manuscript}
+
+\begin{itemize}
+\item Abstract (p.~1, lines 16--21): benchmark description, permissive threshold of the external
+enrichment, control denominator.
+\item Results, cross-layer information highways (p.~6, line 167 to p.~7, line 186).
+\item Results, causal ablation (p.~10, lines 308--344).
+\item Results, random seed (p.~11, lines 374--378).
+\item Results, features without ontology annotation (p.~12, lines 395--408).
+\item Results, recoverability benchmark (p.~12, line 428 to p.~13, line 447).
+\item Results, ``Perturbation responses are detectable but not transcription-factor specific''
+(p.~13, line 452 to p.~14, line 517): evaluability criterion; unit of replication; multiple-testing
+counts; ``Where the sensitivity ends'' with both definitions, the matched rule and the share of
+targets without a responding feature; sample-size sweep; wider training distribution.
+\item Results, replication across cell lines and external datasets (p.~15, lines 525--567).
+\item Discussion (p.~22, lines 616--617; p.~22, line 654 to p.~23, line 676).
+\item Methods: causal feature patching (p.~26, line 826); perturbation response mapping
+(p.~27, lines 838--857); new subsection ``Detection of the perturbed gene'' (pp.~27--28,
+lines 859--888); recoverability benchmark (p.~28, lines 889--903); external datasets (p.~29,
+lines 930--936); run-to-run stability (p.~29, lines 945--955).
+\item Figures~1, 5, 7 and 9 and the legends of Figures~8 and 9 (pp.~16--20); Tables~1 and 3
+(pp.~3 and 5); \suptab{cell_level}, \suptab{self_detection} (new), \suptab{sweep},
+\suptab{causal_arms} and the captions listed above; Supplementary Figs.~S1--S3.
+\end{itemize}
+
+We hope the manuscript is now suitable for publication.
+
+\medskip
+Sincerely,\\
+Ihor Kendiukhov\\
+Institute of Medical Genetics and Applied Genomics, University of T\"ubingen, T\"ubingen, Germany
+
+\end{document}

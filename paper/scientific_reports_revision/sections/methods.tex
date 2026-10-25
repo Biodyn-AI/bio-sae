@@ -149,7 +149,7 @@ state was encoded through the SAE and the contribution of one feature, its activ
 decoder atom, was subtracted from the residual stream; the forward pass then continued to the
 output. Because the intervention is subtractive rather than a substitution of the reconstruction,
 no reconstruction error is introduced. The readout is the logit of each position's own gene token. Disruption is the
-mean change in output logits at a set of gene positions.
+mean absolute change in output logits at a set of gene positions.
 
 Three properties of the design keep the evaluation independent of the annotation. First, features
 are drawn from three arms: the most richly annotated features, a uniformly random sample of
@@ -169,53 +169,68 @@ For each perturbation target we sampled up to 200 CRISPRi cells and compared the
 non-targeting control cells of the same line, encoding every cell through the layer-11 SAE as
 described above. A feature responds if its per-cell mean activation differs between perturbed and
 control cells (Mann--Whitney $U$ over cells, Benjamini--Hochberg across features, FDR $< 0.05$) and
-the shift exceeds half a control standard deviation, the latter measured on the position-level
-scale so that the cell-level and position-level analyses differ only in the inference. The cell is the unit of replication throughout: gene positions
+the shift exceeds half a control standard deviation. The shift is the perturbed cells' mean
+activation, averaged over cells, minus the control mean taken over gene positions, in units of the
+control position-level standard deviation; the position-pooled comparison uses the same control
+scale, so that the two analyses are judged against one threshold. The cell is the unit of
+replication throughout: gene positions
 within a cell are not independent observations, and we report the intraclass correlation of feature
 activation within cells together with the number of features that a position-pooled test would call
 significant on exactly the same cells.
 
-TF specificity is evaluated in the same framework as every other method (below): the union of the
+TF specificity is evaluated with the same test as every other method (below): the union of the
 top-20 gene lists of responding features, ranked by effect size, forms the predicted target set,
-which is tested for enrichment of the TF's curated targets by hypergeometric test with
-Benjamini--Hochberg correction across the panel. A label-permutation null, in which perturbed and
-control labels are shuffled across the same cells, calibrates the procedure.
+which is tested for enrichment of the TF's curated targets by hypergeometric test over the measured
+genes with Benjamini--Hochberg correction across the panel. In the per-line analyses the full union
+is tested against DoRothEA at all confidence levels, for the factors with at least five such targets
+among the measured genes, which we call evaluable; in the benchmark, where every method's list is
+capped at 100 genes, the union is truncated to its first 100, and a factor with no responding feature
+has no list and is scored as a failure. A label-permutation null, in which perturbed and control
+labels are shuffled across the same cells, calibrates the procedure.
 
 \subsection*{Detection of the perturbed gene}
 
 Both readouts are asked how often they recover the perturbed gene itself, which requires a common
-evaluable set and an explicit rule for each, since the two operate on different quantities.
+set of scorable targets and an explicit rule for each, since the two operate on different quantities.
 
-\emph{Evaluable set.} A target is evaluable only if its perturbed gene is measured in the
-expression assay \emph{and} present in the model's gene vocabulary, so that it could appear in a
-feature's gene list. A target failing either condition is excluded from both the numerator and the
+\emph{Scorable set.} A target is scorable only if its perturbed gene is measured in the
+expression assay \emph{and} listed among the top-20 genes of at least one feature of the dictionary,
+so that it could appear in a responding feature's gene list. A target failing either condition is excluded from both the numerator and the
 denominator of both readouts, rather than being counted as a failure by one and omitted by the
 other.
 
 \emph{Differential expression.} The perturbed gene is detected when its own expression differs
 between its perturbed cells and the non-targeting cells of the same line, by Mann--Whitney over
-cells with Benjamini--Hochberg correction across all measured genes at FDR $< 0.05$. This is the
-same test, on the same cells, as the differential-expression arm of the recoverability benchmark,
-except that the perturbed gene is retained rather than excluded.
+cells with Benjamini--Hochberg correction across all measured genes at FDR $< 0.05$, computed on the
+cells of the feature analysis (600 non-targeting cells in K562 and 400 in the other lines).
 
-\emph{SAE feature response.} The perturbed gene is detected when it appears among the top-20
-activating genes of at least one responding feature, responding being defined as elsewhere in this
-work. This is the rule by which the predicted target set is formed, applied to the perturbed gene
-instead of to its curated targets.
+\emph{SAE feature response.} A feature responds when it meets the criterion of the preceding
+subsection: per-cell mean activation differing between perturbed and control cells (Mann--Whitney
+$U$ over cells, Benjamini--Hochberg across the 4,608 features, FDR $< 0.05$) with a shift exceeding
+half a control standard deviation. The perturbed gene is detected when it appears among the top-20
+activating genes of at least one responding feature. This is the rule by which the predicted target
+set is formed, applied to the perturbed gene instead of to its curated targets; a target with no
+responding feature counts as not detected.
 
 \emph{Matched comparison.} Because those two rules ask different questions, we additionally score
-both readouts identically: each emits a ranked list over genes---by absolute effect size for
-differential expression, by responding-feature effect size for the SAE---and the perturbed gene
+both readouts identically: each emits a ranked list over genes---by absolute effect size (Cohen's
+$d$) for differential expression, the statistic by which the benchmark's differential-expression arm
+ranks genes, here computed on the cells of the feature analysis and with the perturbed gene
+retained, and by responding-feature effect size for the SAE---and the perturbed gene
 counts as detected if it falls within the first 100 entries. Differential expression is computed on
 exactly the cells the per-cell feature matrices were built from, whose row indices are recorded
-alongside them.
+alongside them. Every rate of perturbed-gene recovery reported in this work, including those of the
+sample-size sweep and of the dictionary trained on a wider cell distribution, uses these definitions
+and this scorable set. Scorability is distinct from the evaluability of target enrichment, which
+requires at least five of the factor's curated targets among the measured genes.
 
 \subsection*{Recoverability benchmark}
 
 A recovery rate is interpretable only against the amount of information the measurements contain.
-We therefore evaluated several methods on one footing: each emits a ranked list of putative targets
-for every TF in the panel, the top 100 of which are tested for enrichment of that TF's curated
-targets by hypergeometric test with Benjamini--Hochberg correction across the panel.
+We therefore evaluated several methods on one footing: each emits a ranked list of up to 100
+putative targets for every TF in the panel, which is tested for enrichment of that TF's curated
+targets by hypergeometric test with Benjamini--Hochberg correction across the panel; a TF for which
+a method emits no list is scored as a failure.
 
 \emph{Panel.} TFs perturbed in the cell line with at least 50 cells and at least 5 curated targets
 present among the 6,546 measured genes. The second criterion is reported explicitly, because a TF
@@ -226,8 +241,9 @@ whose curated targets are not measured cannot show target-specific behaviour und
 measured genes; we report both, and the random-gene-set control is calibrated only under the
 measured-gene universe.
 
-\emph{Methods.} (i)~Differential expression of the knockdown itself (Mann--Whitney over cells,
-perturbed vs non-targeting, Benjamini--Hochberg across genes), which is perturbation-aware and
+\emph{Methods.} (i)~Differential expression of the knockdown itself: measured genes ranked by the
+absolute effect size (Cohen's $d$) between the perturbed cells and 2,000 non-targeting cells of the
+same line, with the perturbed gene excluded, which is perturbation-aware and
 constitutes the empirical ceiling attainable on these data. (ii)~GENIE3~\cite{huynhthu2010genie3}
 and (iii)~GRNBoost2~\cite{moerman2019grnboost2}, in their published formulation: every target gene
 is regressed on the candidate regulators with a tree ensemble and regulators are ranked by variable
@@ -260,10 +276,13 @@ were excluded. Counts were CP10K-normalized and log1p-transformed as for the pri
 genes were mapped to the model vocabulary by symbol, which covers 13,601 of 18,649 and 18,121 of
 33,694 genes respectively.
 
-Each dataset was analysed with the atlas dictionary at layer~11 under the pipeline described above:
-100 cells per target against 400 non-targeting cells, cell-level Mann--Whitney with
-Benjamini--Hochberg across features, and the same hypergeometric enrichment of a 100-gene predicted
-target set. Panels comprise the perturbed transcription factors with at least 50 cells and at least
+Each dataset was analysed with the atlas dictionary at layer~11: 100 cells per target against 400
+non-targeting cells, cell-level Mann--Whitney with Benjamini--Hochberg across features, and the same
+hypergeometric enrichment of a predicted target set capped at 100 genes. For these datasets the
+half-standard-deviation effect threshold was applied to the standardized difference of per-cell
+means (Cohen's $d$) rather than to the position-level scale used for the primary panel. That
+criterion admits considerably more responding features, so the external analyses are the more
+permissive of the two. Panels comprise the perturbed transcription factors with at least 50 cells and at least
 five curated targets among the measured genes.
 
 For the specificity control, ten perturbations of genes absent from every reference network were
@@ -280,8 +299,12 @@ The atlas SAE was retrained at layers 0 and 11 under five independent seeds with
 training subsample held fixed, isolating initialization and batch-order stochasticity, plus one
 additional run per layer with a different 1M-position training subsample. Dictionaries were compared
 by decoder cosine similarity, reporting both the unconstrained best match for each atom and a greedy
-one-to-one assignment. Variance explained, dead-feature count, decoder coherence, annotation rate,
-and module count were recomputed per run.
+one-to-one assignment. Variance explained, dead-feature count on 100,000 held-out positions, decoder
+coherence, annotation rate and module count were recomputed per run. The annotation rate here uses a
+lighter protocol than the atlas annotation---400 randomly sampled features per run, Fisher's exact
+tests of each feature's top-20 genes against a 20,000-gene background, with Benjamini--Hochberg
+correction across the terms each feature overlaps---so it measures run-to-run spread and its level
+is not comparable with Table~\ref{tab:full18}.
 
 \subsection*{Matched cross-model comparison}
 

@@ -146,16 +146,18 @@ $\tau$.
 
 Under a TopK constraint two features can co-activate simply because of marginal activation rates,
 so any fixed threshold on raw PMI risks inflating the highway count. We therefore computed a
-permutation null for three long-range pairs (L0$\to$L5, L5$\to$L11, L11$\to$L17) by independently
+permutation null, on a 100,000-position subsample, for three long-range pairs (L0$\to$L5, L5$\to$L11, L11$\to$L17) by independently
 column-shuffling the target-layer activation matrix 20 times, recomputing the statistic, and taking
 the maximum across rounds of the 99th percentile of finite PMI as a per-pair null threshold. The
 reported count uses $\tau = \max(3.0, \tau_{\text{null}}^{p99})$; the null threshold came out at
-2.46 or below for every pair, so the effective threshold is 3.0 and the highway fractions are not
+2.85 or below for every pair, so the effective threshold is 3.0 and the highway fractions are not
 an artifact of the sparsity constraint.
 
-For the long-range pairs (\suptab{highways}, \suptab{highways_null}), L0$\to$L5 is at 98.96\%,
-L5$\to$L11 at 96.66\%, and L11$\to$L17 at 99.02\%, with mean maximum PMI between 6.61 and 6.79 and individual connections exceeding PMI~10.
-Across all 17 consecutive pairs L$_{i}$$\to$L$_{i+1}$ the curve is near-flat in the 94.7--99.1\%
+On the full 500,000 positions the long-range pairs reach 98.4\% (L0$\to$L5), 97.4\% (L5$\to$L11)
+and 99.8\% (L11$\to$L17), with mean maximum PMI between 6.61 and 6.79 and individual connections
+exceeding PMI~10 (\suptab{highways}); on the 100,000-position subsample with the permutation null
+they give 98.96\%, 96.66\% and 99.02\% (\suptab{highways_null}). Across all 17 consecutive pairs
+L$_{i}$$\to$L$_{i+1}$, on the same subsample, the curve is near-flat in the 94.7--99.1\%
 range (\suptab{highways_consecutive}) with no sharp drop at any transition (Fig.~\ref{fig:highways}); the slight taper at
 L16$\to$L17 (94.70\%) is consistent with the terminal-layer specialization described above.
 Information flow is therefore continuous across the Geneformer stack rather than bottlenecked at

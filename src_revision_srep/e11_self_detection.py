@@ -3,12 +3,14 @@
 Comparing how often each readout recovers the perturbed gene is only meaningful if both are
 scored on the same targets and each rule is stated. This script fixes both:
 
-Evaluable set
+Scorable set
     A target counts only if the perturbed gene could in principle be detected by either
-    readout, which requires that it is measured in the expression assay and that it exists
-    in the model's gene vocabulary and so can appear in a feature's gene list. Targets
-    failing either condition are excluded from both numerator and denominator rather than
-    counted as failures by one readout and ignored by the other.
+    readout, which requires that it is measured in the expression assay and that it appears
+    in the top-20 gene list of at least one feature of the dictionary, so that it can appear
+    in a responding feature's list. Targets failing either condition are excluded from both
+    numerator and denominator rather than counted as failures by one readout and ignored by
+    the other. "Scorable" is kept distinct from the evaluability of target enrichment, which
+    depends on a factor's curated targets rather than on the perturbed gene.
 
 Differential expression, detection
     The perturbed gene's own expression differs between its perturbed cells and the
@@ -82,7 +84,8 @@ def main():
 
     _, _, run_dir = common.load_sae(args.layer)
     catalog = common.load_feature_catalog(run_dir)
-    vocabulary = {g for genes in catalog.values() for g in genes}
+    # genes that can appear in some feature's top-20 list, and hence in a predicted set
+    feature_genes = {g for genes in catalog.values() for g in genes}
 
     per_line, rows_all = {}, []
     for line in LINES:
@@ -101,13 +104,13 @@ def main():
             if not f.exists():
                 continue
             in_assay = gene in measured
-            in_vocab = gene in vocabulary
+            in_lists = gene in feature_genes
             row = {"line": line, "gene": gene,
                    "perturbed_gene_measured": in_assay,
-                   "perturbed_gene_in_vocabulary": in_vocab,
-                   "evaluable": bool(in_assay and in_vocab),
+                   "perturbed_gene_in_feature_gene_lists": in_lists,
+                   "scorable": bool(in_assay and in_lists),
                    "n_cells": int(r["n_cells"])}
-            if row["evaluable"]:
+            if row["scorable"]:
                 Xp, _ = common.read_expression(np.load(f)["cell_idx"])
                 de = de_for_target(Xp, Xc, gene_names, gene)
                 row["de"] = de
@@ -116,7 +119,7 @@ def main():
                 row["sae"] = {
                     "detected": bool(r["self_gene_in_prediction"]),
                     "rank": sae_rank,
-                    "n_predicted": len(predicted),
+                    "n_predicted": int(r.get("n_predicted_genes_cell_level", len(predicted))),
                     "n_responding_features": int(r["n_responding_cell_level"]),
                 }
                 row["matched_top_k"] = {
@@ -127,49 +130,63 @@ def main():
             rows.append(row)
             rows_all.append(row)
 
-        ev = [r for r in rows if r["evaluable"]]
+        ev = [r for r in rows if r["scorable"]]
         per_line[line] = {
             "n_targets": len(rows),
-            "n_evaluable": len(ev),
+            "n_scorable": len(ev),
             "excluded_not_measured": sorted(r["gene"] for r in rows
                                             if not r["perturbed_gene_measured"]),
-            "excluded_not_in_vocabulary": sorted(r["gene"] for r in rows
-                                                 if r["perturbed_gene_measured"]
-                                                 and not r["perturbed_gene_in_vocabulary"]),
+            "excluded_not_in_feature_gene_lists": sorted(
+                r["gene"] for r in rows
+                if r["perturbed_gene_measured"] and not r["perturbed_gene_in_feature_gene_lists"]),
             "de_detected": sum(r["de"]["detected"] for r in ev),
             "sae_detected": sum(r["sae"]["detected"] for r in ev),
             "matched_de": sum(r["matched_top_k"]["de"] for r in ev),
             "matched_sae": sum(r["matched_top_k"]["sae"] for r in ev),
+            # agreement between the two rules, per readout
+            "de_either_rule": sum(r["de"]["detected"] or r["matched_top_k"]["de"] for r in ev),
+            "de_rules_disagree": sum(r["de"]["detected"] != r["matched_top_k"]["de"] for r in ev),
+            "sae_either_rule": sum(r["sae"]["detected"] or r["matched_top_k"]["sae"] for r in ev),
+            "sae_rules_disagree": sum(r["sae"]["detected"] != r["matched_top_k"]["sae"] for r in ev),
+            # the feature readout can only recover the gene if some feature responds at all
+            "n_with_responding_feature": sum(r["sae"]["n_responding_features"] > 0 for r in ev),
             "median_de_rank": (float(np.median([r["de"]["rank"] for r in ev]))
                                if ev else None),
         }
-        print(f"{line:7s} evaluable {len(ev):2d}/{len(rows):2d} | "
+        print(f"{line:7s} scorable {len(ev):2d}/{len(rows):2d} | "
               f"DE detects {per_line[line]['de_detected']:2d} | "
               f"SAE detects {per_line[line]['sae_detected']:2d} | "
               f"matched top-{args.match_k}: DE {per_line[line]['matched_de']:2d}, "
               f"SAE {per_line[line]['matched_sae']:2d} | "
               f"median DE rank {per_line[line]['median_de_rank']}", flush=True)
 
-    ev_all = [r for r in rows_all if r["evaluable"]]
+    ev_all = [r for r in rows_all if r["scorable"]]
     pooled = {
         "n_targets": len(rows_all),
-        "n_evaluable": len(ev_all),
+        "n_scorable": len(ev_all),
         "de_detected": sum(r["de"]["detected"] for r in ev_all),
         "sae_detected": sum(r["sae"]["detected"] for r in ev_all),
         "matched_de": sum(r["matched_top_k"]["de"] for r in ev_all),
         "matched_sae": sum(r["matched_top_k"]["sae"] for r in ev_all),
+        "de_either_rule": sum(r["de"]["detected"] or r["matched_top_k"]["de"] for r in ev_all),
+        "de_rules_disagree": sum(r["de"]["detected"] != r["matched_top_k"]["de"] for r in ev_all),
+        "sae_either_rule": sum(r["sae"]["detected"] or r["matched_top_k"]["sae"] for r in ev_all),
+        "sae_rules_disagree": sum(r["sae"]["detected"] != r["matched_top_k"]["sae"] for r in ev_all),
+        "n_with_responding_feature": sum(r["sae"]["n_responding_features"] > 0 for r in ev_all),
+        "sae_detected_genes": sorted({(r["line"], r["gene"]) for r in ev_all
+                                      if r["sae"]["detected"]}),
         "median_de_rank": float(np.median([r["de"]["rank"] for r in ev_all])) if ev_all else None,
         "median_de_cohens_d": float(np.median([r["de"]["cohens_d"] for r in ev_all])) if ev_all else None,
     }
-    print(f"\npooled: evaluable {pooled['n_evaluable']}/{pooled['n_targets']} | "
+    print(f"\npooled: scorable {pooled['n_scorable']}/{pooled['n_targets']} | "
           f"DE {pooled['de_detected']} | SAE {pooled['sae_detected']} | "
           f"matched top-{args.match_k}: DE {pooled['matched_de']}, SAE {pooled['matched_sae']}")
 
     common.write_json(OUT / "summary.json",
                       {"definitions": {
-                          "evaluable": "perturbed gene is measured in the assay and present "
-                                       "in the model gene vocabulary, so either readout could "
-                                       "detect it",
+                          "scorable": "perturbed gene is measured in the assay and appears "
+                                      "in the top-20 gene list of at least one dictionary "
+                                      "feature, so either readout could detect it",
                           "de_detected": "perturbed gene's own expression differs between its "
                                          "perturbed cells and the non-targeting cells of the "
                                          "same line (Mann-Whitney over cells, BH across all "

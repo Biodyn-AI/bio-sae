@@ -46,6 +46,11 @@ def table(label, caption, colspec, header, rows, note=None, small=True):
     return "\n".join(lines) + "\n"
 
 
+def two(top, bottom):
+    """Two-line column header, so wide tables fit the text block."""
+    return f"\\shortstack{{{top}\\\\{bottom}}}"
+
+
 def maybe(path):
     p = RES / path
     return json.load(open(p)) if p.exists() else None
@@ -192,7 +197,8 @@ def t_ceiling():
             cells.append(f"{s['n_significant']}/{s['n_tfs']} ({100 * s['frac_significant']:.1f}\\%)"
                          if s else "---")
         rows.append(" & ".join([METHOD_LABEL.get(m, m)] + cells) + " \\\\")
-    note = ("Each method emits a ranked list of 100 putative targets per transcription factor; "
+    note = ("Each method emits a ranked list of up to 100 putative targets per transcription "
+            "factor, a factor for which a method emits no list counting as a failure; "
             "enrichment for that factor's curated targets is tested by hypergeometric test with "
             "Benjamini--Hochberg correction across the panel, with the universe set to the genes "
             "the assay measures. Differential expression of the knockdown is perturbation-aware "
@@ -212,31 +218,48 @@ def t_cell_level(tag="k562_main/k562sae"):
     tf = [r for r in rows_in if r["role"] == "tf"]
     if not tf:
         return None
+    sd = maybe("E11_self_detection/summary.json")
+    scorable = ({r["gene"] for r in sd["per_target"] if r["line"] == "k562" and r["scorable"]}
+                if sd else {r["gene"] for r in tf})
     rows = []
-    for r in sorted(tf, key=lambda r: -r["n_responding_cell_level"])[:25]:
+    for r in sorted(tf, key=lambda r: -r["n_responding_cell_level"]):
+        c, q = r["n_responding_cell_level"], r["n_responding_position_fdr"]
         rows.append(" & ".join([
-            esc(r["gene"]), str(r["n_cells"]),
-            str(r["n_responding_cell_level"]), str(r["n_responding_position_fdr"]),
-            f"{r['inflation_ratio']:.1f}",
-            f"{r['median_icc_active_features']:.3f}" if r.get("median_icc_active_features")
-            else "---",
-            "yes" if r["self_gene_in_prediction"] else "no",
+            esc(r["gene"]), str(r["n_cells"]), str(c), str(q),
+            f"{q / c:.2f}" if c else "---",
+            f"{r['median_icc_active_features']:.2e}".replace("e-0", "e-")
+            if r.get("median_icc_active_features") is not None else "---",
+            ("yes" if r["self_gene_in_prediction"] else "no") if r["gene"] in scorable
+            else "n.s.",
         ]) + " \\\\")
     icc = [r["median_icc_active_features"] for r in tf
            if r.get("median_icc_active_features") is not None]
-    infl = [r["inflation_ratio"] for r in tf]
+    n_cell = sum(r["n_responding_cell_level"] for r in tf)
+    n_pos = sum(r["n_responding_position_fdr"] for r in tf)
+    n_sc = sum(r["gene"] in scorable for r in tf)
+    n_det = sum(r["self_gene_in_prediction"] for r in tf if r["gene"] in scorable)
     note = ("Responding features under a cell-level Mann--Whitney test against a position-pooled "
-            "test on exactly the same cells. The intraclass correlation is the between-cell share "
-            f"of feature-activation variance (median across factors {np.median(icc):.3f}). Median "
-            f"inflation of the responding-feature count under position pooling: "
-            f"{np.median(infl):.1f}$\\times$. The last column records whether the knocked-down "
-            "gene itself appears in the predicted set, a positive control for detection power.")
+            "test on exactly the same cells, both with Benjamini--Hochberg correction across "
+            "features. The ratio is the position-pooled over the cell-level count, shown where the "
+            "cell-level count is non-zero; summed over the panel, position pooling calls %d "
+            "responding features against %d over cells (%.2f and %.2f per factor). The "
+            "intraclass correlation (ICC) is the between-cell share of feature-activation "
+            "variance over active features (median across factors %.2e). The last column records "
+            "whether the perturbed gene itself appears in the predicted set, under the definition "
+            "of Table~\\ref{tab:self_detection}; n.s.\\ marks the %d factors whose own gene is "
+            "not scorable, leaving %d of %d recovered."
+            % (n_pos, n_cell, n_pos / len(tf), n_cell / len(tf), float(np.median(icc)),
+               len(tf) - n_sc, n_det, n_sc))
+    note = note.replace("e-0", "e-")
     return table("tab:cell_level",
                  "\\textbf{Unit of replication in the perturbation analysis.} "
-                 "Transcription factors with the largest cell-level response.",
+                 "All %d transcription factors of the K562 panel, ordered by cell-level response."
+                 % len(tf),
                  "lrrrrrc",
-                 "Target & Cells & Responding (cell) & Responding (position) & Inflation & "
-                 "ICC & Self detected \\\\", rows, note)
+                 " & ".join(["Target", "Cells", two("Responding", "(cell)"),
+                             two("Responding", "(position)"),
+                             two("Ratio", "(pos./cell)"), "ICC",
+                             two("Perturbed gene", "recovered")]) + " \\\\", rows, note)
 
 
 def t_crossline():
@@ -310,33 +333,56 @@ def t_sweep():
             rows = json.load(open(f))["rows"]
     if not rows:
         return None
+    pt = {r["gene"]: r for r in
+          json.load(open(RES / "E3_cell_level/k562_main/k562sae/per_target.json"))["per_target"]}
     tf = [r for r in rows if r["role"] == "tf"]
     by = {}
     for r in tf:
         by.setdefault(r["gene"], set()).add(r["n"])
     ns = sorted({r["n"] for r in tf})
     common_genes = {g for g, v in by.items() if set(ns) <= v}
-    out = []
+    # recovery of the perturbed gene is scored on the same scorable set as Table S(self_detection)
+    sd = maybe("E11_self_detection/summary.json")
+    scorable = ({r["gene"] for r in sd["per_target"] if r["line"] == "k562" and r["scorable"]}
+                if sd else common_genes)
+    sc_genes = common_genes & scorable
+    # enrichment can only be tested for factors with >= 5 DoRothEA targets among the measured
+    # genes; a draw that yields no predicted set counts as a failure, as in the benchmark
+    testable = {g for g in common_genes if pt[g].get("n_known_DoRothEA_all", 0) >= 5}
+    out, recovered, enriched = [], set(), set()
     for n in ns:
         sub = [r for r in tf if r["n"] == n and r["gene"] in common_genes]
-        sig = [r for r in sub if "DoRothEA_all_p" in r]
+        sub_sc = [r for r in sub if r["gene"] in sc_genes]
+        sub_te = [r for r in sub if r["gene"] in testable]
+        hits = [r for r in sub_te if r.get("DoRothEA_all_p", 1.0) < 0.05]
+        recovered |= {r["gene"] for r in sub_sc if r["self_detected"]}
+        enriched |= {r["gene"] for r in hits}
+        n_rec = sum(r["self_detected"] for r in sub_sc)
         out.append(" & ".join([
             str(n), f"{np.mean([r['n_responding'] for r in sub]):.2f}",
-            f"{100 * np.mean([r['self_detected'] for r in sub]):.1f}",
-            f"{100 * np.mean([r['DoRothEA_all_p'] < 0.05 for r in sig]):.1f}" if sig else "---",
-            str(len(sub)),
+            f"{len(hits)}/{len(sub_te)} ({100 * len(hits) / len(sub_te):.1f})",
+            f"{n_rec}/{len(sub_sc)} ({100 * n_rec / len(sub_sc):.1f})",
         ]) + " \\\\")
     note = ("Restricted to the %d transcription factors with at least %d cells, so sample size is "
-            "not confounded with which factors are available. Twenty bootstrap draws per factor "
-            "per sample size. Enrichment p-values are nominal; under Benjamini--Hochberg across "
-            "the panel no sample size yields a significant factor."
-            % (len(common_genes), max(ns)))
+            "not confounded with which factors are available; twenty random subsamples, drawn "
+            "without replacement, per factor and sample size. Responding features are averaged "
+            "over all %d draws. Nominal enrichment is counted over the draws of the %d factors "
+            "with at least five DoRothEA targets (all confidence levels) among the measured genes, "
+            "a draw yielding no predicted target set counting as a failure; every enriched draw "
+            "is %s, and under Benjamini--Hochberg across the panel no sample size yields a "
+            "significant factor. Recovery of the perturbed gene uses the definition of "
+            "Table~\\ref{tab:self_detection} and is counted over the draws of the %d scorable "
+            "factors; the factor recovered is %s in every draw in which recovery occurs."
+            % (len(common_genes), max(ns), len(common_genes) * 20, len(testable),
+               " and ".join(sorted(enriched)), len(sc_genes), " and ".join(sorted(recovered))))
     return table("tab:sweep",
                  "\\textbf{Sample-size sweep.} Perturbation response as a function of cells per "
                  "target.",
-                 "rrrrr",
-                 "Cells per target & Responding features & Detects knockdown (\\%) & "
-                 "Nominal enrichment (\\%) & Draws \\\\", out, note)
+                 "rrrr",
+                 " & ".join([two("Cells per", "target"), two("Responding features", "(mean)"),
+                             two("Nominally enriched", "draws (\\%)"),
+                             two("Perturbed gene recovered", "draws (\\%)")]) + " \\\\",
+                 out, note)
 
 
 def t_causal_arms():
@@ -365,11 +411,14 @@ def t_causal_arms():
     note = ("Median specificity ratio, mean $|\\Delta\\text{logit}|$ on the gene set over the same "
             "quantity on all other positions, at layer~11 in %s cells with %s cells per feature. "
             "The held-out set is the annotated term's genes excluding the feature's own top-20; the "
-            "matched random set is drawn per feature at the same size and mean-activation decile. "
+            "matched random set is drawn per feature at the same size from outside both, "
+            "stratified on expression rank (ten bins) and detection frequency (three bins). "
             "The last column is a Wilcoxon signed-rank test of held-out against matched random. "
-            "%d of %d features admit no held-out set because their annotated term lies entirely "
-            "within their top-20 genes."
-            % (cfg.get("cell_line", "K562"), cfg.get("n_cells_done", "---"),
+            "%d of %d features, all from the random-feature arm, carry no ontology annotation and "
+            "so have no held-out set. One feature was drawn in both random arms, so the arms "
+            "comprise 120 draws of 119 distinct features."
+            % (LINE_LABEL.get(cfg.get("cell_line", "k562"), cfg.get("cell_line", "K562")),
+               cfg.get("n_cells_done", "---"),
                cfg.get("n_features_no_heldout", 0), cfg.get("n_features_patched", 0)))
     return table("tab:causal_arms",
                  "\\textbf{Causal ablation under three feature-selection rules and three "
@@ -409,52 +458,65 @@ def t_crossmodel():
     return table("tab:crossmodel",
                  "\\textbf{Cross-model comparison on matched inputs at matched relative depth.}",
                  "llrrrr",
-                 "Rel.\\ depth & GF / scGPT layer & Geneformer/TS & scGPT/TS & "
-                 "scGPT/TS matched & Geneformer/K562 \\\\", rows, note)
+                 " & ".join([two("Rel.", "depth"), two("GF / scGPT", "layer"),
+                             two("Geneformer", "/TS"), two("scGPT", "/TS"),
+                             two("scGPT/TS", "matched"), two("Geneformer", "/control cohort")]) + " \\\\",
+                 rows, note)
 
 
 def t_self_detection():
     d = maybe("E11_self_detection/summary.json")
     if not d:
         return None
-    rows = []
-    for line, e in d["per_line"].items():
-        rows.append(" & ".join([
-            LINE_LABEL.get(line, line),
-            f"{e['n_evaluable']}/{e['n_targets']}",
-            f"{e['de_detected']}/{e['n_evaluable']}",
-            f"{e['sae_detected']}/{e['n_evaluable']}",
-            f"{e['matched_de']}/{e['n_evaluable']}",
-            f"{e['matched_sae']}/{e['n_evaluable']}",
-            f"{e['median_de_rank']:.0f}" if e["median_de_rank"] else "---",
-        ]) + " \\\\")
+
+    def cells(e, bold=False):
+        b = (lambda x: f"\\textbf{{{x}}}") if bold else (lambda x: x)
+        n = e["n_scorable"]
+        return [b(f"{n}/{e['n_targets']}"), b(f"{e['de_detected']}/{n}"),
+                f"{e['n_with_responding_feature']}/{n}", b(f"{e['sae_detected']}/{n}"),
+                f"{e['matched_de']}/{n}", f"{e['matched_sae']}/{n}",
+                f"{e['median_de_rank']:g}" if e["median_de_rank"] else "---"]
+
+    rows = [" & ".join([LINE_LABEL.get(line, line)] + cells(e)) + " \\\\"
+            for line, e in d["per_line"].items()]
     p = d["pooled"]
     rows.append("\\midrule")
-    rows.append(" & ".join([
-        "\\textbf{Pooled}", f"\\textbf{{{p['n_evaluable']}/{p['n_targets']}}}",
-        f"\\textbf{{{p['de_detected']}/{p['n_evaluable']}}}",
-        f"\\textbf{{{p['sae_detected']}/{p['n_evaluable']}}}",
-        f"{p['matched_de']}/{p['n_evaluable']}",
-        f"{p['matched_sae']}/{p['n_evaluable']}",
-        f"{p['median_de_rank']:.0f}" if p["median_de_rank"] else "---",
-    ]) + " \\\\")
-    note = ("A target is evaluable only if the perturbed gene is measured in the assay and present "
-            "in the model gene vocabulary, so that either readout could recover it; excluded "
-            "targets are dropped from both numerator and denominator of both readouts. "
-            "Differential expression detects the gene when its own expression differs between its "
-            "perturbed cells and the non-targeting cells of the same line (Mann--Whitney over "
+    rows.append(" & ".join(["\\textbf{Pooled}"] + cells(p, bold=True)) + " \\\\")
+    assert p["de_either_rule"] == p["n_scorable"] and p["sae_rules_disagree"] == 0
+    recovered = sorted({g for _, g in p["sae_detected_genes"]})
+    note = ("A target is scorable only if the perturbed gene is measured in the assay and appears "
+            "in the top-20 gene list of at least one dictionary feature, so that either readout "
+            "could recover it; excluded "
+            "targets are dropped from both numerator and denominator of both readouts, and all "
+            "%d exclusions here are genes absent from the assay. "
+            "Differential expression (DE) detects the gene when its own expression differs between "
+            "its perturbed cells and the non-targeting cells of the same line (Mann--Whitney over "
             "cells, Benjamini--Hochberg across all measured genes, FDR $<$ 0.05). The feature "
             "readout detects it when the gene appears among the top-20 activating genes of at "
-            "least one responding feature. The matched columns score both by the same rule: the "
-            "perturbed gene falls within the first 100 entries of each readout's ranked gene list. "
-            "The final column is the median rank of the perturbed gene among all measured genes "
-            "by effect size.")
+            "least one responding feature; the column ``Any responding feature'' counts targets with "
+            "at least one, without which the readout has no gene list to search. The top-100 columns "
+            "score both readouts by the same rule: the perturbed gene falls within the first 100 "
+            "entries of each readout's ranked gene list. For DE the two rules disagree on %s, "
+            "in both directions, but every scorable target is detected under at least one of them; "
+            "for the feature readout the two rules agree on every target, and the gene recovered "
+            "is %s in each case. The final column is the "
+            "median rank of the perturbed gene among all %s measured genes by absolute effect size."
+            % (p["n_targets"] - p["n_scorable"],
+               "%d of the %d targets (%s)" % (
+                   p["de_rules_disagree"], p["n_scorable"],
+                   ", ".join(f"{LINE_LABEL.get(l, l)} {e['de_rules_disagree']}"
+                             for l, e in d["per_line"].items() if e["de_rules_disagree"])),
+               " and ".join(recovered),
+               f"{d['per_target'][0]['de']['n_genes_ranked']:,}" if d["per_target"][0].get("de")
+               else "measured"))
     return table("tab:self_detection",
                  "\\textbf{Detection of the perturbed gene by each readout, on a common "
-                 "evaluable set.}",
-                 "lcccccr",
-                 "Cell line & Evaluable & DE detects & SAE detects & DE top-100 & "
-                 "SAE top-100 & Median DE rank \\\\", rows, note)
+                 "set of scorable targets.}",
+                 "lccccccr",
+                 " & ".join(["Cell line", "Scorable", two("DE", "detects"),
+                             two("Any responding", "feature"), two("SAE", "detects"),
+                             two("DE", "top-100"), two("SAE", "top-100"),
+                             two("Median", "DE rank")]) + " \\\\", rows, note)
 
 
 BUILDERS = [

@@ -22,6 +22,9 @@ those files automatically. Nothing in the paper is transcribed by hand.
 | `e8_seed_stability.py` | Run-to-run stability of the dictionaries under independent seeds. |
 | `e9_matched_crossmodel.py` | Geneformer and scGPT compared on matched inputs at matched relative depth. |
 | `e10_external_datasets.py` | The regulatory measurement on independent external perturbation datasets. |
+| `e11_self_detection.py` | Detection of the perturbed gene itself by differential expression and by the feature responses, on one scorable set, under each readout's own rule and a matched top-100 rule. |
+| `e12_external_specificity_control.py` | Transcription factors against non-regulatory control perturbations on the external Perturb-seq data, tested against the same regulons; a control without a predicted set counts as a failure. |
+| `redraw_fig1.py`, `redraw_l11_detail.py`, `redraw_scgpt_highways.py` | Redraw three figures carried over from the earlier manuscript (main Fig. 1, Supplementary Figs. S1 and S3) so that their values and labels match the tables and text. |
 | `make_figures.py` | All manuscript figures, drawn from the result files. |
 | `build_supp_tables.py` | All supplementary tables reporting new analyses, generated from the result files. |
 | `verify_numbers.py` | Re-checks headline numbers in `main.tex` against the JSONs that produced them. |
@@ -40,8 +43,12 @@ python3 src_revision_srep/e1_recoverability_ceiling.py
 bash    src_revision_srep/run_queue.sh          # per-cell extraction, cell lines, ablation, cross-model, seeds
 bash    src_revision_srep/run_queue3.sh         # external datasets
 python3 src_revision_srep/e1b_merge_arms.py
+python3 src_revision_srep/e11_self_detection.py
+python3 src_revision_srep/e12_external_specificity_control.py --dataset norman
 python3 src_revision_srep/build_supp_tables.py
 python3 src_revision_srep/make_figures.py
+python3 src_revision_srep/redraw_fig1.py && python3 src_revision_srep/redraw_l11_detail.py \
+    && python3 src_revision_srep/redraw_scgpt_highways.py
 python3 src_revision_srep/verify_numbers.py
 ```
 

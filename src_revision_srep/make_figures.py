@@ -82,7 +82,7 @@ def fig_svd_capacity():
     ax.plot(np.arange(1, d + 1), np.arange(1, d + 1) / d, color=GREY, ls="--", lw=1.4,
             label="random direction")
     ax.axvline(50, color="k", lw=0.8, ls=":")
-    ax.text(52, 0.03, "50 axes", fontsize=7, rotation=90, va="bottom")
+    ax.text(56, 0.42, "50 axes", fontsize=7, rotation=90, va="bottom")
     ax.set_xscale("log")
     ax.set_xlabel("principal subspace size $k$")
     ax.set_ylabel("cumulative projection $\\rho_k$")
@@ -96,8 +96,8 @@ def fig_svd_capacity():
     ranks = [layers[l]["svd_rank_matching_sae_varexpl"] for l in ls]
     ax.bar([int(l) for l in ls], ranks, color=BLUE, width=0.75)
     ax.axhline(50, color=RED, lw=1.4, ls="--")
-    ax.annotate("50 axes", xy=(17.4, 50), xytext=(17.4, 105), color=RED, fontsize=7.5,
-                ha="right", arrowprops=dict(arrowstyle="-", color=RED, lw=0.8))
+    ax.text(-0.6, 58, "50 axes", color=RED, fontsize=7.5, ha="left", va="bottom",
+            bbox=dict(facecolor="white", edgecolor="none", pad=0.6))
     ax.set_xlabel("Geneformer layer")
     ax.set_ylabel("SVD rank matching SAE\nvariance explained")
     ax.set_title("b  Reconstruction-matched capacity", loc="left")
@@ -120,7 +120,8 @@ def fig_svd_capacity():
     ax.set_xticklabels(cats)
     ax.set_ylabel("significant terms per direction")
     ax.set_title("c  Annotation yield per direction", loc="left")
-    ax.legend(frameon=False)
+    ax.set_ylim(0, max(svd_vals + sae_vals) * 1.3)      # headroom so the legend clears the bars
+    ax.legend(frameon=False, loc="upper center", ncol=2, fontsize=7.5)
 
     fig.tight_layout()
     save(fig, "fig_svd_capacity.pdf")
@@ -296,16 +297,22 @@ def fig_power_and_replication(lines=("k562", "rpe1", "jurkat", "hepg2")):
         balanced = {g for g, v in present.items() if set(ns) <= v}
         sweep = [r for r in sweep if r["gene"] in balanced]
 
+        # recovery of the perturbed gene is scored only where it is scorable (E11 definition)
+        sd_path = RES / "E11_self_detection/summary.json"
+        scorable = ({r["gene"] for r in json.load(open(sd_path))["per_target"]
+                     if r["line"] == "k562" and r["scorable"]}
+                    if sd_path.exists() else balanced)
         self_det, resp = [], []
         for n in ns:
             sub = [r for r in sweep if r["n"] == n]
-            self_det.append(100.0 * float(np.mean([r["self_detected"] for r in sub])))
+            sub_ev = [r for r in sub if r["gene"] in scorable]
+            self_det.append(100.0 * float(np.mean([r["self_detected"] for r in sub_ev])))
             resp.append(float(np.mean([r["n_responding"] for r in sub])))
         x = np.arange(len(ns))
         ax.plot(x, self_det, "o-", color=GREEN, ms=5, lw=1.6,
-                label="detects the knockdown itself")
+                label="recovers the perturbed gene")
         ax.set_ylim(0, max(max(self_det) * 1.9, 12))
-        ax.set_ylabel("percent of transcription factors", color=GREEN)
+        ax.set_ylabel("percent of draws\n(scorable factors)", color=GREEN)
         ax.tick_params(axis="y", colors=GREEN)
         ax2 = ax.twinx()
         ax2.plot(x, resp, "s--", color=BLUE, ms=4.5, lw=1.5,
@@ -341,6 +348,7 @@ def fig_power_and_replication(lines=("k562", "rpe1", "jurkat", "hepg2")):
         for b, t in zip(bars, texts):
             ax.text(b.get_x() + b.get_width() / 2, b.get_height() + 0.6, t,
                     ha="center", fontsize=8)
+        ax.set_ylim(0, max(max(vals) * 1.25, 5))   # headroom for the count labels
         ax.set_ylabel("TFs with target enrichment\nat FDR < 0.05 (%)")
         ax.set_title("c  Four cell lines", loc="left")
 
@@ -396,6 +404,8 @@ def fig_causal():
                            Patch(facecolor=BLUE, alpha=0.65, label="held-out term genes"),
                            Patch(facecolor=GREY, alpha=0.65, label="matched random")],
                   frameon=False, fontsize=7.5, ncol=3, loc="upper center")
+        lo, hi = ax.get_ylim()
+        ax.set_ylim(lo, hi * 6)                          # headroom so the legend clears the whiskers
 
     fig.tight_layout()
     save(fig, "fig_causal.pdf")

@@ -4,6 +4,7 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage[margin=1in]{geometry}
 \usepackage{caption}
 \usepackage[hidelinks]{hyperref}
@@ -147,7 +148,7 @@ L11 $\to$ L17 & 4,555 & 6.79 & 6.86 & 10.66 & 4,544 (99.8\%) \\
 
 \begin{table}[H]
 \centering
-\caption{\textbf{Null-corrected cross-layer highway fractions for the three long-range Geneformer pairs.} 100K gene positions subsampled from the K562 activation cache, encoded through the per-layer SAEs, cross-layer PMI computed as in Methods. Columns: observed 99th percentile of cross-layer PMI, permutation-null 99th percentile ($\tau_{\text{null}}^{p99}$, max across 20 column-shuffle rounds), effective threshold $\tau = \max(3.0, \tau_{\text{null}}^{p99})$, and highway fraction. The permutation null's 99th-percentile PMI is \emph{below} 3.0 in every pair tested, so the fixed threshold $\tau{=}3.0$ is already conservative and the null correction leaves the highway fraction unchanged. This argues that the $\sim$97--99\% highway rate is not an artifact of the $k{=}32$ TopK sparsity.}
+\caption{\textbf{Null-corrected cross-layer highway fractions for the three long-range Geneformer pairs.} 100K gene positions subsampled from the control-cohort activation cache, encoded through the per-layer SAEs, cross-layer PMI computed as in Methods. Columns: observed 99th percentile of cross-layer PMI, permutation-null 99th percentile ($\tau_{\text{null}}^{p99}$, max across 20 column-shuffle rounds), effective threshold $\tau = \max(3.0, \tau_{\text{null}}^{p99})$, and highway fraction. The permutation null's 99th-percentile PMI is \emph{below} 3.0 in every pair tested, so the fixed threshold $\tau{=}3.0$ is already conservative and the null correction leaves the highway fraction unchanged. This argues that the $\sim$97--99\% highway rate is not an artifact of the $k{=}32$ TopK sparsity.}
 \label{tab:highways_null}
 \smallskip
 \small
@@ -164,7 +165,7 @@ L11 & L17 & 4.77 & 2.85 & 3.00 & 99.02\% & 99.02\% \\
 
 \begin{table}[H]
 \centering
-\caption{\textbf{Consecutive-layer highway fractions L$_i$$\to$L$_{i+1}$ (Geneformer, fixed-$\tau$).} Same protocol as Table~\ref{tab:highways_null} (100K gene positions per layer, fixed $\tau{=}3.0$). Because the permutation null's 99th percentile PMI is below 3.0 for every long-range pair tested in Table~\ref{tab:highways_null}, the permutation null was computed for the three long-range pairs. The curve is near-flat in the 94.7--99.1\% range with no sharp drop at any single transition, supporting continuous cross-layer information flow rather than concentrated bottlenecks. The slight dip at the final layer pair (L16$\to$L17) is consistent with the terminal-layer specialization reported in the section on layer-wise annotation in the main text.}
+\caption{\textbf{Consecutive-layer highway fractions L$_i$$\to$L$_{i+1}$ (Geneformer, fixed-$\tau$).} Same protocol as Table~\ref{tab:highways_null} (100K gene positions per layer, fixed $\tau{=}3.0$). The permutation null was computed for the three long-range pairs only (Table~\ref{tab:highways_null}); because its 99th percentile lies below 3.0 in each, the fixed $\tau{=}3.0$ is used here without a per-pair null. The curve is near-flat in the 94.7--99.1\% range with no sharp drop at any single transition, supporting continuous cross-layer information flow rather than concentrated bottlenecks. The slight dip at the final layer pair (L16$\to$L17) is consistent with the terminal-layer specialization reported in the section on layer-wise annotation in the main text.}
 \label{tab:highways_consecutive}
 \smallskip
 \small
@@ -215,7 +216,7 @@ L8 $\to$ L11 & 45,258 & 1,773/2,048 (86.6\%) & 1,289/2,048 (62.9\%) & 10.78 \\
 \label{tab:cascades}
 \smallskip
 \small
-\begin{tabular}{lp{2.6cm}p{2.6cm}p{3.2cm}r}
+\begin{tabular}{l>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.4cm}r}
 \toprule
 Pair & Source Feature & Target Feature & Biological Logic & PMI \\
 \midrule
@@ -236,13 +237,13 @@ L11$\to$L17 & Actomyosin Org. & Cell Locomotion (neg.\ reg.) & Structure$\to$mot
 
 \begin{table}[H]
 \centering
-\caption{\textbf{PMI co-activation graph dimensions and peak memory (Geneformer layers 0 and 11).} Recomputed on a deterministic 500{,}000-position subsample (seed 42) of the 4{,}056{,}351 K562 token positions at each layer, with $\texttt{MIN\_COACTIVATION}{=}20$ and $\texttt{PMI\_THRESHOLD}{=}2.0$ to match the main-text co-activation pipeline (main-text numbers use the full 4M positions with $\texttt{MIN\_COACTIVATION}{=}50$). $N_\text{feat}$ = alive features at the layer. Peak RSS measured with \texttt{psutil.Process().memory\_info().rss}. The dense ($N{\times}N$) coactivation matrix accounts for $\approx$85~MB of the budget; the remaining $\sim$700~MB is the subsampled TopK index buffer and PyTorch/Python overhead.}
+\caption{\textbf{PMI co-activation graph dimensions and peak memory (Geneformer layers 0 and 11).} Recomputed on a deterministic 500{,}000-position subsample (seed 42) of the 4{,}056{,}351 control-cohort token positions at each layer, with $\texttt{MIN\_COACTIVATION}{=}20$ and $\texttt{PMI\_THRESHOLD}{=}2.0$ to match the main-text co-activation pipeline (main-text numbers use the full 4M positions with $\texttt{MIN\_COACTIVATION}{=}50$). $N_\text{feat}$ = alive features at the layer. Peak RSS measured with \texttt{psutil.Process().memory\_info().rss}. The dense ($N{\times}N$) coactivation matrix accounts for $\approx$85~MB of the budget; the remaining $\sim$700~MB is the subsampled TopK index buffer and PyTorch/Python overhead.}
 \label{tab:pmi_memory}
 \smallskip
 \small
 \begin{tabular}{rrrrrrrr}
 \toprule
-Layer & $N_\text{feat}$ & Subsampled positions & $|E|$ (after thresh.) & Coact matrix (MB) & Peak RSS (MB) & Encode (s) & PMI (s) \\
+Layer & $N_\text{feat}$ & \shortstack{Subsampled\\positions} & \shortstack{$|E|$ (after\\thresh.)} & \shortstack{Coact\\matrix (MB)} & \shortstack{Peak\\RSS (MB)} & \shortstack{Encode\\(s)} & \shortstack{PMI\\(s)} \\
 \midrule
 0  & 4{,}608 & 500{,}000 & 435{,}252 & 85 & 811 & 100.1 & 11.0 \\
 11 & 4{,}608 & 500{,}000 & 356{,}894 & 85 & 864 &  93.6 & 10.3 \\
@@ -277,7 +278,7 @@ Layer & $\gamma$ & Modules ($\geq$3) & Mean size & Coverage & ARI vs $\gamma{=}1
 
 \begin{table}[H]
 \centering
-\caption{\textbf{SAE hyperparameter ablation at Geneformer layer~11.} Grid over expansion ratio $\in \{2\times, 4\times, 8\times\}$ and TopK sparsity $k \in \{16, 32, 64\}$, trained on the same 1M-position K562 subsample used in the main atlas (Methods), evaluated on 100K held-out positions. Columns: expansion, $k$, total features, variance explained on held-out positions, number of dead features (no activation on the 100K hold-out), mean absolute decoder--decoder cosine similarity on a 5{,}000-pair sample (a proxy for quasi-orthogonality), and Leiden module count ($\geq$3 features, $\gamma{=}1.0$) on a 200K-position co-activation graph. The baseline configuration ($4\times$, $k{=}32$) sits at the center of the grid and does not produce an unusual point: variance explained increases monotonically with both expansion and $k$, module count is within 6--12 across the entire grid, and quasi-orthogonality is preserved everywhere ($\langle|\cos|\rangle \lesssim 0.05$). The main-text qualitative conclusions---substantial superposition, organized biological structure, modular co-activation---are preserved across the grid. We report the structural metrics here; full downstream annotation rate and TF specificity per grid cell are not reported here (see the Methods of the main text).}
+\caption{\textbf{SAE hyperparameter ablation at Geneformer layer~11.} Grid over expansion ratio $\in \{2\times, 4\times, 8\times\}$ and TopK sparsity $k \in \{16, 32, 64\}$, trained on the same 1M-position control-cohort subsample used for the main atlas (Methods), evaluated on 100K held-out positions. Columns: expansion, $k$, total features, variance explained on held-out positions, number of dead features (no activation on the 100K hold-out), mean absolute decoder--decoder cosine similarity on a 5{,}000-pair sample (a proxy for quasi-orthogonality), and Leiden module count ($\geq$3 features, $\gamma{=}1.0$) on a 200K-position co-activation graph. The baseline configuration ($4\times$, $k{=}32$) sits at the center of the grid and does not produce an unusual point: variance explained increases monotonically with both expansion and $k$, module count is within 6--12 across the entire grid, and quasi-orthogonality is preserved everywhere ($\langle|\cos|\rangle \lesssim 0.05$). The main-text qualitative conclusions---substantial superposition, organized biological structure, modular co-activation---are preserved across the grid. Downstream annotation rate and TF specificity were not computed per grid cell.}
 \label{tab:hyperparam}
 \smallskip
 \small
@@ -297,12 +298,12 @@ $8\times$ & 64 & 9{,}216 & 0.884 &   8 & 0.0329 &  6 \\
 \bottomrule
 \end{tabular}
 \\[2pt]
-\footnotesize Bold row: main-atlas baseline used in Table~1 of the main text and throughout the paper.
+\footnotesize Bold row: the grid cell matching the atlas hyperparameters, independently retrained under the grid protocol; the atlas dictionary itself is reported in Table~1 of the main text.
 \end{table}
 
 \begin{table}[H]
 \centering
-\caption{\textbf{Sensitivity of the SAE-vs-SVD comparison to the cosine threshold (Geneformer, all 18 layers).} For each layer and each cosine threshold $\tau \in \{0.3, 0.5, 0.7, 0.9\}$: percentage of alive SAE features whose decoder column has maximum absolute cosine above $\tau$ with any of the top-50 SVD axes (columns ``aligned\%''), and percentage of ontology enrichments found exclusively in the non-aligned (``novel'') set (columns ``\%enrich novel''). The value $\tau{=}0.5$ reproduces the per-layer SVD-aligned counts in Table~1 of the main text (the pipeline actually used $\tau{=}0.5$; the pipeline threshold is $\tau{=}0.5$). Across the full range, $>98\%$ of ontology enrichments live exclusively in the non-aligned set, at every threshold tested.}
+\caption{\textbf{Sensitivity of the SAE-vs-SVD comparison to the cosine threshold (Geneformer, all 18 layers).} For each layer and each cosine threshold $\tau \in \{0.3, 0.5, 0.7, 0.9\}$: percentage of alive SAE features whose decoder column has maximum absolute cosine above $\tau$ with any of the top-50 SVD axes (columns ``Aligned~\%''), and percentage of ontology enrichments found exclusively in the non-aligned set (columns ``\% enrich.\ from non-aligned''). At $\tau{=}0.5$, the threshold used throughout, the counts equal the aligned counts in Table~1 of the main text. At every threshold at least 97.9\% of ontology enrichments are found only in the non-aligned set (at least 99.0\% for $\tau \geq 0.5$); single-axis alignment is low throughout, and the capacity-matched comparison in Table~\ref{tab:svd_capacity} is the interpretive reference.}
 \label{tab:svd_sweep}
 \smallskip
 \small
@@ -429,7 +430,7 @@ Layer & Runs & Variance explained & Dead features & Mean best $|\cos|$ & $|\cos|
 \small
 \begin{tabular}{llrrrr}
 \toprule
-Rel.\ depth & GF / scGPT layer & Geneformer/TS & scGPT/TS & scGPT/TS matched & Geneformer/K562 \\
+\shortstack{Rel.\\depth} & \shortstack{GF / scGPT\\layer} & \shortstack{Geneformer\\/TS} & \shortstack{scGPT\\/TS} & \shortstack{scGPT/TS\\matched} & \shortstack{Geneformer\\/control cohort} \\
 \midrule
 0.00 & L0 / L0 & 0.7731 & 0.7258 & 0.7676 & 0.8444 \\
 0.29 & L5 / L3 & 0.7749 & 0.7729 & 0.7827 & 0.8528 \\
@@ -481,65 +482,65 @@ Random gene sets & 0/9 (0.0\%) & 0/13 (0.0\%) & 0/18 (0.0\%) \\
 \bottomrule
 \end{tabular}
 \\[2pt]
-\footnotesize Each method emits a ranked list of 100 putative targets per transcription factor; enrichment for that factor's curated targets is tested by hypergeometric test with Benjamini--Hochberg correction across the panel, with the universe set to the genes the assay measures. Differential expression of the knockdown is perturbation-aware and bounds what these data support.
+\footnotesize Each method emits a ranked list of up to 100 putative targets per transcription factor, a factor for which a method emits no list counting as a failure; enrichment for that factor's curated targets is tested by hypergeometric test with Benjamini--Hochberg correction across the panel, with the universe set to the genes the assay measures. Differential expression of the knockdown is perturbation-aware and bounds what these data support.
 \end{table}
 
 \begin{table}[htbp]
 \centering
-\caption{\textbf{Unit of replication in the perturbation analysis.} Transcription factors with the largest cell-level response.}
+\caption{\textbf{Unit of replication in the perturbation analysis.} All 20 transcription factors of the K562 panel, ordered by cell-level response.}
 \label{tab:cell_level}
 \smallskip
 \small
 \begin{tabular}{lrrrrrc}
 \toprule
-Target & Cells & Responding (cell) & Responding (position) & Inflation & ICC & Self detected \\
+Target & Cells & \shortstack{Responding\\(cell)} & \shortstack{Responding\\(position)} & \shortstack{Ratio\\(pos./cell)} & ICC & \shortstack{Perturbed gene\\recovered} \\
 \midrule
-GATA1 & 95 & 30 & 28 & 0.9 & 0.000 & no \\
-MAX & 161 & 7 & 4 & 0.6 & 0.000 & yes \\
-MYBL2 & 81 & 1 & 0 & 0.0 & 0.000 & no \\
-TBP & 143 & 0 & 0 & 0.0 & 0.000 & no \\
-SRF & 120 & 0 & 0 & 0.0 & 0.000 & no \\
-THAP1 & 107 & 0 & 0 & 0.0 & 0.000 & no \\
-TFDP1 & 140 & 0 & 0 & 0.0 & 0.000 & no \\
-CEBPZ & 104 & 0 & 0 & 0.0 & 0.000 & no \\
-STAT5A & 170 & 0 & 0 & 0.0 & 0.000 & no \\
-E2F6 & 140 & 0 & 0 & 0.0 & 0.000 & no \\
-THAP11 & 60 & 0 & 0 & 0.0 & 0.000 & no \\
-TERF1 & 72 & 0 & 0 & 0.0 & 0.000 & no \\
-BRF2 & 170 & 0 & 0 & 0.0 & 0.000 & no \\
-ATF4 & 59 & 0 & 0 & 0.0 & 0.000 & no \\
-SP2 & 115 & 0 & 0 & 0.0 & 0.000 & no \\
-SETDB1 & 123 & 0 & 0 & 0.0 & 0.000 & no \\
-HINFP & 157 & 0 & 0 & 0.0 & 0.000 & no \\
-BRCA1 & 87 & 0 & 0 & 0.0 & 0.000 & no \\
-DNMT1 & 161 & 0 & 0 & 0.0 & 0.000 & no \\
-ERCC2 & 116 & 0 & 0 & 0.0 & 0.000 & no \\
+GATA1 & 95 & 30 & 28 & 0.93 & 4.48e-4 & n.s. \\
+MAX & 161 & 7 & 4 & 0.57 & 3.72e-4 & yes \\
+MYBL2 & 81 & 1 & 0 & 0.00 & 3.15e-4 & no \\
+TBP & 143 & 0 & 0 & --- & 3.15e-4 & no \\
+SRF & 120 & 0 & 0 & --- & 2.78e-4 & no \\
+THAP1 & 107 & 0 & 0 & --- & 3.12e-4 & no \\
+TFDP1 & 140 & 0 & 0 & --- & 2.75e-4 & no \\
+CEBPZ & 104 & 0 & 0 & --- & 2.96e-4 & no \\
+STAT5A & 170 & 0 & 0 & --- & 2.87e-4 & n.s. \\
+E2F6 & 140 & 0 & 0 & --- & 2.92e-4 & no \\
+THAP11 & 60 & 0 & 0 & --- & 3.03e-4 & no \\
+TERF1 & 72 & 0 & 0 & --- & 2.75e-4 & no \\
+BRF2 & 170 & 0 & 0 & --- & 2.98e-4 & n.s. \\
+ATF4 & 59 & 0 & 0 & --- & 3.02e-4 & no \\
+SP2 & 115 & 0 & 0 & --- & 2.85e-4 & no \\
+SETDB1 & 123 & 0 & 0 & --- & 2.91e-4 & no \\
+HINFP & 157 & 0 & 0 & --- & 3.13e-4 & n.s. \\
+BRCA1 & 87 & 0 & 0 & --- & 2.97e-4 & no \\
+DNMT1 & 161 & 0 & 0 & --- & 2.89e-4 & no \\
+ERCC2 & 116 & 0 & 0 & --- & 3.10e-4 & no \\
 \bottomrule
 \end{tabular}
 \\[2pt]
-\footnotesize Responding features under a cell-level Mann--Whitney test against a position-pooled test on exactly the same cells. The intraclass correlation is the between-cell share of feature-activation variance (median across factors 0.000). Median inflation of the responding-feature count under position pooling: 0.0$\times$. The last column records whether the knocked-down gene itself appears in the predicted set, a positive control for detection power.
+\footnotesize Responding features under a cell-level Mann--Whitney test against a position-pooled test on exactly the same cells, both with Benjamini--Hochberg correction across features. The ratio is the position-pooled over the cell-level count, shown where the cell-level count is non-zero; summed over the panel, position pooling calls 32 responding features against 38 over cells (1.60 and 1.90 per factor). The intraclass correlation (ICC) is the between-cell share of feature-activation variance over active features (median across factors 2.98e-4). The last column records whether the perturbed gene itself appears in the predicted set, under the definition of Table~\ref{tab:self_detection}; n.s.\ marks the 4 factors whose own gene is not scorable, leaving 1 of 16 recovered.
 \end{table}
 
 \begin{table}[htbp]
 \centering
-\caption{\textbf{Detection of the perturbed gene by each readout, on a common evaluable set.}}
+\caption{\textbf{Detection of the perturbed gene by each readout, on a common set of scorable targets.}}
 \label{tab:self_detection}
 \smallskip
 \small
-\begin{tabular}{lcccccr}
+\begin{tabular}{lccccccr}
 \toprule
-Cell line & Evaluable & DE detects & SAE detects & DE top-100 & SAE top-100 & Median DE rank \\
+Cell line & Scorable & \shortstack{DE\\detects} & \shortstack{Any responding\\feature} & \shortstack{SAE\\detects} & \shortstack{DE\\top-100} & \shortstack{SAE\\top-100} & \shortstack{Median\\DE rank} \\
 \midrule
-K562 & 16/20 & 15/16 & 1/16 & 16/16 & 1/16 & 1 \\
-RPE1 & 16/16 & 13/16 & 0/16 & 12/16 & 0/16 & 10 \\
-Jurkat & 14/16 & 14/14 & 1/14 & 14/14 & 1/14 & 1 \\
-HepG2 & 15/16 & 13/15 & 0/15 & 14/15 & 0/15 & 1 \\
+K562 & 16/20 & 15/16 & 2/16 & 1/16 & 16/16 & 1/16 & 1 \\
+RPE1 & 16/16 & 13/16 & 4/16 & 0/16 & 12/16 & 0/16 & 9.5 \\
+Jurkat & 14/16 & 14/14 & 3/14 & 1/14 & 14/14 & 1/14 & 1 \\
+HepG2 & 15/16 & 13/15 & 1/15 & 0/15 & 14/15 & 0/15 & 1 \\
 \midrule
-\textbf{Pooled} & \textbf{61/68} & \textbf{55/61} & \textbf{2/61} & 56/61 & 2/61 & 2 \\
+\textbf{Pooled} & \textbf{61/68} & \textbf{55/61} & 10/61 & \textbf{2/61} & 56/61 & 2/61 & 2 \\
 \bottomrule
 \end{tabular}
 \\[2pt]
-\footnotesize A target is evaluable only if the perturbed gene is measured in the assay and present in the model gene vocabulary, so that either readout could recover it; excluded targets are dropped from both numerator and denominator of both readouts. Differential expression detects the gene when its own expression differs between its perturbed cells and the non-targeting cells of the same line (Mann--Whitney over cells, Benjamini--Hochberg across all measured genes, FDR $<$ 0.05). The feature readout detects it when the gene appears among the top-20 activating genes of at least one responding feature. The matched columns score both by the same rule: the perturbed gene falls within the first 100 entries of each readout's ranked gene list. The final column is the median rank of the perturbed gene among all measured genes by effect size.
+\footnotesize A target is scorable only if the perturbed gene is measured in the assay and appears in the top-20 gene list of at least one dictionary feature, so that either readout could recover it; excluded targets are dropped from both numerator and denominator of both readouts, and all 7 exclusions here are genes absent from the assay. Differential expression (DE) detects the gene when its own expression differs between its perturbed cells and the non-targeting cells of the same line (Mann--Whitney over cells, Benjamini--Hochberg across all measured genes, FDR $<$ 0.05). The feature readout detects it when the gene appears among the top-20 activating genes of at least one responding feature; the column ``Any responding feature'' counts targets with at least one, without which the readout has no gene list to search. The top-100 columns score both readouts by the same rule: the perturbed gene falls within the first 100 entries of each readout's ranked gene list. For DE the two rules disagree on 11 of the 61 targets (K562 1, RPE1 7, HepG2 3), in both directions, but every scorable target is detected under at least one of them; for the feature readout the two rules agree on every target, and the gene recovered is MAX in each case. The final column is the median rank of the perturbed gene among all 6,546 measured genes by absolute effect size.
 \end{table}
 
 \begin{table}[htbp]
@@ -548,18 +549,18 @@ HepG2 & 15/16 & 13/15 & 0/15 & 14/15 & 0/15 & 1 \\
 \label{tab:sweep}
 \smallskip
 \small
-\begin{tabular}{rrrrr}
+\begin{tabular}{rrrr}
 \toprule
-Cells per target & Responding features & Detects knockdown (\%) & Nominal enrichment (\%) & Draws \\
+\shortstack{Cells per\\target} & \shortstack{Responding features\\(mean)} & \shortstack{Nominally enriched\\draws (\%)} & \shortstack{Perturbed gene recovered\\draws (\%)} \\
 \midrule
-10 & 0.56 & 5.0 & 7.7 & 280 \\
-20 & 0.65 & 6.8 & 15.5 & 280 \\
-50 & 0.65 & 7.1 & 27.5 & 280 \\
-100 & 0.61 & 7.1 & 26.9 & 280 \\
+10 & 0.56 & 3/260 (1.2) & 14/220 (6.4) \\
+20 & 0.65 & 9/260 (3.5) & 19/220 (8.6) \\
+50 & 0.65 & 11/260 (4.2) & 20/220 (9.1) \\
+100 & 0.61 & 7/260 (2.7) & 20/220 (9.1) \\
 \bottomrule
 \end{tabular}
 \\[2pt]
-\footnotesize Restricted to the 14 transcription factors with at least 100 cells, so sample size is not confounded with which factors are available. Twenty bootstrap draws per factor per sample size. Enrichment p-values are nominal; under Benjamini--Hochberg across the panel no sample size yields a significant factor.
+\footnotesize Restricted to the 14 transcription factors with at least 100 cells, so sample size is not confounded with which factors are available; twenty random subsamples, drawn without replacement, per factor and sample size. Responding features are averaged over all 280 draws. Nominal enrichment is counted over the draws of the 13 factors with at least five DoRothEA targets (all confidence levels) among the measured genes, a draw yielding no predicted target set counting as a failure; every enriched draw is MAX, and under Benjamini--Hochberg across the panel no sample size yields a significant factor. Recovery of the perturbed gene uses the definition of Table~\ref{tab:self_detection} and is counted over the draws of the 11 scorable factors; the factor recovered is MAX in every draw in which recovery occurs.
 \end{table}
 
 \begin{table}[htbp]
@@ -602,12 +603,12 @@ random feature & 26 & 66.9 & 0.97 & 0.89 & 0.340 \\
 \bottomrule
 \end{tabular}
 \\[2pt]
-\footnotesize Median specificity ratio, mean $|\Delta\text{logit}|$ on the gene set over the same quantity on all other positions, at layer~11 in k562 cells with 60 cells per feature. The held-out set is the annotated term's genes excluding the feature's own top-20; the matched random set is drawn per feature at the same size and mean-activation decile. The last column is a Wilcoxon signed-rank test of held-out against matched random. 14 of 119 features admit no held-out set because their annotated term lies entirely within their top-20 genes.
+\footnotesize Median specificity ratio, mean $|\Delta\text{logit}|$ on the gene set over the same quantity on all other positions, at layer~11 in K562 cells with 60 cells per feature. The held-out set is the annotated term's genes excluding the feature's own top-20; the matched random set is drawn per feature at the same size from outside both, stratified on expression rank (ten bins) and detection frequency (three bins). The last column is a Wilcoxon signed-rank test of held-out against matched random. 14 of 119 features, all from the random-feature arm, carry no ontology annotation and so have no held-out set. One feature was drawn in both random arms, so the arms comprise 120 draws of 119 distinct features.
 \end{table}
 
 \begin{table}[H]
 \centering
-\caption{\textbf{Cell-type and perturbation-response tests for unannotated features (Geneformer layers 0, 5, 11, 17).} Columns: \#unann~= number of features with zero ontology enrichments; CT\%~unann~= fraction of those that are enriched for $\geq$1 of the 56 Tabula Sapiens cell types (Fisher's exact, BH FDR$<$0.05); CT\%~ann = same for the annotated population; CT\%~null = expected fraction for a matched random subset of size \#unann drawn from all alive features; Pert\%~unann~= fraction of unannotated features that appear in the top-20 responding list for $\geq$1 of the 100 Replogle CRISPRi targets with $|$effect$| > 0.5$; Pert\%~ann and Pert\%~null defined analogously. Cell-type rates are uniformly high ($\approx 90$--95\%) for both populations, reflecting that nearly every SAE feature at these layers is cell-type-selective in Tabula Sapiens; this test does not separate the two populations cleanly. The perturbation test does separate them: at layer 11 unannotated features are $\sim$15$\times$ more likely than annotated features to appear in a top-20 responding list, providing non-tautological evidence that a subset of unannotated features carry real perturbation-response signal.}
+\caption{\textbf{Cell-type and perturbation-response tests for unannotated features (Geneformer layers 0, 5, 11, 17).} Columns: \#unann~= number of features with zero ontology enrichments; CT\%~unann~= fraction of those that are enriched for $\geq$1 of the 56 Tabula Sapiens cell types (Fisher's exact, BH FDR$<$0.05); CT\%~ann = same for the annotated population; CT\%~null = expected fraction for a matched random subset of size \#unann drawn from all alive features; Pert\%~unann~= fraction of unannotated features that appear in the top-20 responding list for $\geq$1 of the 100 Replogle CRISPRi targets with $|$effect$| > 0.5$, a screen without correction for multiple testing and distinct from the responding-feature criterion of the perturbation analysis; Pert\%~ann and Pert\%~null defined analogously. Cell-type rates are uniformly high ($\approx 90$--95\%) for both populations, reflecting that nearly every SAE feature at these layers is cell-type-selective in Tabula Sapiens; this test does not separate the two populations cleanly. The perturbation screen does separate them: at layer 11 unannotated features are $\sim$15$\times$ more likely than annotated features to pass it, which marks them as candidates for perturbation-response signal rather than establishing it. \#unann counts every feature without an ontology enrichment, dead features included.}
 \label{tab:unannotated_new}
 \smallskip
 \small
@@ -625,7 +626,7 @@ Layer & \#unann & CT\% unann & CT\% ann & CT\% null & Pert\% unann & Pert\% ann 
 
 \begin{table}[H]
 \centering
-\caption{\textbf{Unannotated feature analysis (gene-set clustering).} Co-activate = unannotated feature belongs to a co-activation module containing annotated features. Isolated = no module membership. A small number of features (3 at L11, 17 at L17) belong to modules containing only unannotated features and are excluded from both columns. Clusters = standalone gene-set clusters among unannotated features. The co-activate/isolated column is weak evidence (modules cover 96--99.5\% of all features so co-membership is nearly unavoidable) and is not diagnostic, because modules cover 96--99.5\% of all features; the tests in Table~S24 are the informative ones.}
+\caption{\textbf{Unannotated feature analysis (gene-set clustering).} Co-activate = unannotated feature belongs to a co-activation module containing annotated features. Isolated = no module membership. A small number of features (3 at L11, 17 at L17) belong to modules containing only unannotated features and are excluded from both columns. Clusters = standalone gene-set clusters among unannotated features. The co-activate/isolated column is not diagnostic, because modules cover 96--99.5\% of all features and co-membership is nearly unavoidable; the tests in Table~\ref{tab:unannotated_new} are the informative ones.}
 \label{tab:novel}
 \smallskip
 \begin{tabular}{rrrcrr}
@@ -663,28 +664,28 @@ Layer & Alive feats & Mean MI(tissue) & Mean MI(cell\_type) & Tissue-dominant & 
 \section*{Supplementary Figures}
 
 \begin{figure}[htbp]\centering
-\IfFileExists{figures/gb_figS3_scgpt_highways.pdf}{\includegraphics[width=\textwidth]{figures/gb_figS3_scgpt_highways.pdf}}
+\IfFileExists{figures/gb_figS3_scgpt_highways.pdf}{\includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{figures/gb_figS3_scgpt_highways.pdf}}
 {\fbox{\parbox[c][3cm][c]{0.9\textwidth}{\centering FIGURE PENDING: \texttt{\detokenize{gb_figS3_scgpt_highways.pdf}}}}}
 \caption{\textbf{scGPT cross-layer connectivity.} Upstream connectivity stays high while downstream connectivity falls with depth, a pattern Geneformer does not show.}
 \label{fig:scgpt_highways}
 \end{figure}
 
 \begin{figure}[htbp]\centering
-\IfFileExists{figures/gb_figS4_umap_overview.pdf}{\includegraphics[width=\textwidth]{figures/gb_figS4_umap_overview.pdf}}
+\IfFileExists{figures/gb_figS4_umap_overview.pdf}{\includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{figures/gb_figS4_umap_overview.pdf}}
 {\fbox{\parbox[c][3cm][c]{0.9\textwidth}{\centering FIGURE PENDING: \texttt{\detokenize{gb_figS4_umap_overview.pdf}}}}}
 \caption{\textbf{Force-directed layout of the co-activation graph.} Each module forms a spatially coherent community. This is a layout of the co-activation graph, not a UMAP or t-SNE projection of the decoder directions.}
 \label{fig:umap_overview}
 \end{figure}
 
 \begin{figure}[htbp]\centering
-\IfFileExists{figures/gb_figS5_l11_detail.pdf}{\includegraphics[width=\textwidth]{figures/gb_figS5_l11_detail.pdf}}
+\IfFileExists{figures/gb_figS5_l11_detail.pdf}{\includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{figures/gb_figS5_l11_detail.pdf}}
 {\fbox{\parbox[c][3cm][c]{0.9\textwidth}{\centering FIGURE PENDING: \texttt{\detokenize{gb_figS5_l11_detail.pdf}}}}}
-\caption{\textbf{Layer-11 co-activation graph in detail.} Annotated features distribute across all communities while sparsely annotated features concentrate centrally.}
+\caption{\textbf{Layer-11 co-activation graph in detail.} Annotated features distribute across all communities while sparsely annotated features concentrate centrally. Panel (c) counts the ten dead features among those without an annotation.}
 \label{fig:l11_detail}
 \end{figure}
 
 \begin{figure}[htbp]\centering
-\IfFileExists{figures/gb_figS6_annotation_projections.pdf}{\includegraphics[width=\textwidth]{figures/gb_figS6_annotation_projections.pdf}}
+\IfFileExists{figures/gb_figS6_annotation_projections.pdf}{\includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{figures/gb_figS6_annotation_projections.pdf}}
 {\fbox{\parbox[c][3cm][c]{0.9\textwidth}{\centering FIGURE PENDING: \texttt{\detokenize{gb_figS6_annotation_projections.pdf}}}}}
 \caption{\textbf{Annotation-based projections.} TF-IDF weighted ontology vectors projected with UMAP and t-SNE, an independent check that module structure reflects biological similarity.}
 \label{fig:annotation_projections}

@@ -7,7 +7,8 @@ regulatory logic in single-cell foundation models: a comparative atlas of Genefo
 Handling editor: Varodom Charoensawan. Assistant editor: Trupti Bodas.
 
 This file records the comments verbatim, as the reference the revision was written against.
-The point-by-point replies are in `response_to_reviewers.tex`.
+The point-by-point replies are in `response_to_reviewers.tex` (first round) and
+`response_to_reviewers_round2.tex` (second round).
 
 ---
 
@@ -226,6 +227,9 @@ The point-by-point replies are in `response_to_reviewers.tex`.
 ---
 
 ## Second round (Reviewer 2)
+
+Received as an attached review file (`Reviewer_Comments-2.docx`). Recommendation: Minor Revision.
+The reply is in `response_to_reviewers_round2.tex`.
 
 > The revised manuscript confirms that the authors have undertaken substantial new analyses. In my
 > assessment, the original concerns regarding cross-layer feature counting, the capacity-mismatched

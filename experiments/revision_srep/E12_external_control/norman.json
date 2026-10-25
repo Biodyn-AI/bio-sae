@@ -1,0 +1,47 @@
+{
+  "seed": 42,
+  "run": "norman",
+  "alt_effect_scale": false,
+  "comparisons": {
+    "DoRothEA_ABC": {
+      "n_factors": 13,
+      "n_factors_with_prediction": 13,
+      "n_factors_enriched": 3,
+      "n_controls": 10,
+      "controls_without_prediction": [
+        "CELF2"
+      ],
+      "n_controls_enriched": 1,
+      "n_control_tests": 130,
+      "n_control_tests_significant": 1,
+      "fisher_p_two_sided": 0.603613777526821,
+      "excluding_empty": {
+        "n_controls": 9,
+        "n_controls_enriched": 1,
+        "n_control_tests": 117,
+        "n_control_tests_significant": 1,
+        "fisher_p_two_sided": 0.6161312371838688
+      }
+    },
+    "DoRothEA_all": {
+      "n_factors": 16,
+      "n_factors_with_prediction": 16,
+      "n_factors_enriched": 4,
+      "n_controls": 10,
+      "controls_without_prediction": [
+        "CELF2"
+      ],
+      "n_controls_enriched": 8,
+      "n_control_tests": 160,
+      "n_control_tests_significant": 29,
+      "fisher_p_two_sided": 0.013783820164221292,
+      "excluding_empty": {
+        "n_controls": 9,
+        "n_controls_enriched": 8,
+        "n_control_tests": 144,
+        "n_control_tests_significant": 29,
+        "fisher_p_two_sided": 0.0036074841836047913
+      }
+    }
+  }
+}

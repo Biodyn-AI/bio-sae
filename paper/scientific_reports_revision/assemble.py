@@ -38,8 +38,24 @@ FIXUPS = [
      "Layer & VarExpl & Alive & Dead & Aligned & Non-aligned & MeanCos & Ann\\% & Enrichments"),
     ("Dead = $4{,}608 - \\text{Alive}$.",
      "Dead = $4{,}608 - \\text{Alive}$. Aligned = features with $|\\cos| > 0.5$ against any of "
-     "the leading 50 principal axes; see \\suptab{svd_capacity} for the capacity-matched "
-     "comparison."),
+     "the leading 50 singular axes of the atlas activations. The capacity-matched comparison "
+     "(\\suptab{svd_capacity}) recomputes the principal axes as the exact eigenbasis of a "
+     "separate 500,000-position sample, so its single-axis percentages differ slightly."),
+    # Table 3: ragged columns so gene symbols are never hyphenated, and the layer-11 rows list
+    # their leading genes from the feature catalogue like the layer-0 rows do
+    ("\\begin{tabular}{cp{3.8cm}p{3.5cm}l}",
+     "\\begin{tabular}{c>{\\raggedright\\arraybackslash}p{3.8cm}"
+     ">{\\raggedright\\arraybackslash}p{3.5cm}l}"),
+    # (the Databases column lists every source with a significant enrichment, as for layer 0)
+    ("F2035 & \\textit{(cell diff.\\ genes)} & Cell diff.\\ (neg.\\ reg.) & GO, Reactome \\\\",
+     "F2035 & MTDH, HSBP1, NAE1, PPP2CA & Cell diff.\\ (neg.\\ reg.) & GO, KEGG, Reactome \\\\"),
+    ("F3692 & \\textit{(ERAD pathway genes)} & ER-associated degradation & GO, KEGG, Reactome \\\\",
+     "F3692 & CCNB1, GOT1, AURKA, HMMR & G2/M transition; ER-assoc.\\ degradation & "
+     "GO, KEGG, React., STRING \\\\"),
+    ("F3933 & \\textit{(signaling genes)} & Intracell.\\ signaling (neg.\\ reg.) & GO, Reactome \\\\",
+     "F3933 & B3GALT6, HRAS, FAM89B, GLRX5 & Intracell.\\ signaling (neg.\\ reg.) & "
+     "GO, KEGG, Reactome \\\\"),
+    ("F2936 & \\textit{(mitochondrial genes)} &", "F2936 & SLC39A10, SMARCC1, STUB1, REST &"),
 ]
 
 
@@ -110,6 +126,8 @@ def main():
         "\\section{Results}",
         results.strip(),
         "",
+        # flush the figure block so it does not split the opening of the Discussion
+        "\\clearpage",
         "\\section{Discussion}",
         discussion.strip(),
         "",

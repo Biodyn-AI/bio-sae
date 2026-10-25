@@ -14,5 +14,5 @@ random feature & 26 & 66.9 & 0.97 & 0.89 & 0.340 \\
 \bottomrule
 \end{tabular}
 \\[2pt]
-\footnotesize Median specificity ratio, mean $|\Delta\text{logit}|$ on the gene set over the same quantity on all other positions, at layer~11 in k562 cells with 60 cells per feature. The held-out set is the annotated term's genes excluding the feature's own top-20; the matched random set is drawn per feature at the same size and mean-activation decile. The last column is a Wilcoxon signed-rank test of held-out against matched random. 14 of 119 features admit no held-out set because their annotated term lies entirely within their top-20 genes.
+\footnotesize Median specificity ratio, mean $|\Delta\text{logit}|$ on the gene set over the same quantity on all other positions, at layer~11 in K562 cells with 60 cells per feature. The held-out set is the annotated term's genes excluding the feature's own top-20; the matched random set is drawn per feature at the same size from outside both, stratified on expression rank (ten bins) and detection frequency (three bins). The last column is a Wilcoxon signed-rank test of held-out against matched random. 14 of 119 features, all from the random-feature arm, carry no ontology annotation and so have no held-out set. One feature was drawn in both random arms, so the arms comprise 120 draws of 119 distinct features.
 \end{table}

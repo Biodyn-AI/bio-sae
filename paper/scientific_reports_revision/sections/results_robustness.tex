@@ -38,10 +38,12 @@ and 11 under six runs each---five differing only in initialisation and batch ord
 different training subsample---separates what is a property of the model from what is a property of
 the run (\suptab{seed_stability}).
 
-Everything the atlas reports in aggregate is reproducible. Variance explained is
-$0.8454 \pm 0.0003$ at layer~0 and $0.8200 \pm 0.0003$ at layer~11, the annotation rate is
-$0.935 \pm 0.009$ and $0.933 \pm 0.010$, module counts are $7.2 \pm 0.4$ and $8.3 \pm 1.0$, and
-dead-feature counts are $2 \pm 1$ and $32 \pm 4$.
+Aggregate properties vary little between runs. Variance explained is $0.8454 \pm 0.0003$ at
+layer~0 and $0.8200 \pm 0.0003$ at layer~11, the annotation rate under the stability protocol
+(Methods) is $0.935 \pm 0.009$ and $0.933 \pm 0.010$, module counts are $7.2 \pm 0.4$ and
+$8.3 \pm 1.0$, and dead-feature counts on 100,000 held-out positions are $2 \pm 1$ and $32 \pm 4$.
+These are spreads across retrained dictionaries; the annotation rate is measured under a lighter
+protocol than the atlas annotation, so its level is not that of Table~\ref{tab:full18}.
 
 Individual dictionary atoms are not. The mean best decoder cosine between runs is 0.282 at layer~0
 and 0.294 at layer~11, and fewer than 1\% of atoms have a counterpart above 0.9 in another run. The
@@ -62,15 +64,20 @@ these are structure the databases do not cover or noise. Clustering unannotated 
 top-20 gene-set similarity places only 2--3\% into standalone gene-set clusters, among them
 ribosomal protein programs and mitochondrial complex assembly (\suptab{novel}).
 
-Two tests separate them from annotated features (\suptab{unannotated_new}). Cell-type specificity
-does not: at layers $\{0, 5, 11, 17\}$, 89.4--95.0\% of unannotated features are enriched for at
+Two tests were applied to separate them from annotated features (\suptab{unannotated_new}).
+Cell-type specificity does not separate them: at layers $\{0, 5, 11, 17\}$, 89.4--95.0\% of unannotated features are enriched for at
 least one cell type against 94.5--95.8\% of annotated ones, and a matched random-feature null sits
 at 91.9--94.7\%, so essentially every feature at these layers is cell-type selective and the test
-has no discriminating power. Perturbation responsiveness does: at layer~11, 2.32\% of unannotated
-features appear in a perturbation response list against 0.15\% of annotated features, a fifteenfold
-difference, with unannotated features more responsive at layers 0 and 5 and indistinguishable at layer 17.
+has no discriminating power. Perturbation responsiveness does, under a screening criterion: a
+feature counts as responsive if it is among the 20 most shifted features, with an effect size above
+0.5, for at least one of 100 CRISPRi targets, without correction for multiple testing. At layer~11,
+2.32\% of unannotated features pass this screen against 0.15\% of annotated features, a fifteenfold
+difference, with unannotated features more responsive at layers 0 and 5 and indistinguishable at
+layer 17.
 
 A cautious reading is that some unannotated features carry perturbation-response signal the
-ontology databases do not describe. Being non-random is not the same as being biologically
+ontology databases do not describe. The screen is uncorrected, and the perturbation analysis below
+shows that most responses registered by an effect-size threshold alone do not survive correction
+across features, so this population is a candidate set rather than an established one. Being non-random is not the same as being biologically
 meaningful, however: a feature that is cell-type selective may equally be tracking donor or assay
 structure, which is why the batch analysis above is reported alongside.
